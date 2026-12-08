@@ -1,28 +1,42 @@
 import Link from "next/link";
 import {
+  formatTicketAmount,
   premiere,
   premiereDate,
   premiereTime,
   salesStatus,
-  ticketPrice,
 } from "@/lib/premiere";
+import { ticketingView } from "@/lib/server/stripe-checkout";
 
-const questions = [
+export const dynamic = "force-dynamic";
+
+function premiereQuestions(ticketPrice: string) {
+  return [
   {
     question: "Wanneer en waar is de première?",
     answer: `Op ${premiereDate} van ${premiereTime}, bij ${premiere.venue} in zaal ${premiere.room} in ${premiere.city}.`,
   },
   {
     question: "Hoeveel kost een ticket?",
-    answer: `Een ticket kost ${ticketPrice} per persoon. De ticketverkoop is nog gesloten.`,
+    answer: `Een ticket kost ${ticketPrice} per persoon. De actuele verkoopstatus staat bij Tickets.`,
   },
   {
     question: "Heb ik een account nodig om tickets te bestellen?",
     answer: "Zodra de verkoop opent, kun je tickets bestellen zonder account.",
   },
-];
+  ];
+}
 
-export default function Home() {
+export default async function Home() {
+  const view = await ticketingView();
+  const availability = view.mode === "test" ? view.availability : null;
+  const ticketPrice = formatTicketAmount(availability?.unit_price_cents ?? premiere.ticketPriceCents);
+  const status = view.mode === "unavailable" ? "Ticketvoorraad tijdelijk niet beschikbaar" :
+    availability?.sold_out ? "Uitverkocht" :
+    !availability?.sales_open ? salesStatus :
+    availability.available_tickets === 0 ? "Alle resterende tickets zijn tijdelijk gereserveerd" :
+    `Beschikbaar in testmodus: ${availability.available_tickets}`;
+
   return (
     <main id="inhoud" tabIndex={-1}>
       <section className="hero" aria-labelledby="documentaire-titel">
@@ -95,10 +109,10 @@ export default function Home() {
           </div>
           <div className="ticket-info">
             <p className="ticket-price">{ticketPrice}<span> per persoon</span></p>
-            <p className="sale-status">{salesStatus}</p>
+            <p className="sale-status">{status}</p>
             <p className="ticket-details">Voor de première zijn maximaal {premiere.capacity} tickets.</p>
             <Link className="ticket-demo-link" href="/tickets">
-              Probeer het testformulier <span aria-hidden="true">↗</span>
+              {view.mode === "demo" ? "Probeer het testformulier" : "Bekijk testtickets"} <span aria-hidden="true">↗</span>
             </Link>
           </div>
         </div>
@@ -109,7 +123,7 @@ export default function Home() {
           <h2>Veelgestelde vragen</h2>
         </div>
         <div className="question-list">
-          {questions.map(({ question, answer }) => (
+          {premiereQuestions(ticketPrice).map(({ question, answer }) => (
             <details key={question}>
               <summary>{question}</summary>
               <p>{answer}</p>

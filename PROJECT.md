@@ -71,6 +71,8 @@ Supabase PostgreSQL beheert voorraad, betalingen die aan bestellingen zijn gekop
 
 Gebruik foreign keys, passende unieke constraints, status- en bedragcontroles, RLS en gerichte indexen, onder meer voor evenement/betaalstatus, openstaande reserveringen, QR-tokenhash en openstaande mailtaken. Bewaar geldbedragen als gehele eurocenten en sla geen betaalkaartgegevens op. Voorgestelde bestelstatussen zijn `pending`, `processing`, `paid`, `failed`, `expired`, `cancelled` en `refunded`. Ticketstatussen zijn `valid`, `checked_in` en `cancelled`. Werk bij gedeeltelijke restituties met een expliciete toewijzing aan tickets en een vastgelegd bedrag, zodat resterende geldige tickets en omzet correct blijven.
 
+De fase 4-migraties gebruiken RLS met standaardweigering en expliciete grants. Alleen de serverrol kan de tabellen lezen en de beschikbare RPC's aanroepen. Geprivilegieerde wijzigingen lopen via databasefuncties in `ticketing_private`. Een order-UUID is de idempotentiesleutel van een checkoutpoging. Totdat het team over herverkoop heeft besloten, blijven terugbetaalde plaatsen administratief bezet.
+
 ### Voorraad en betaalverwerking
 
 1. `POST /api/checkout` valideert de invoer op de server, inclusief e-mailbevestiging, aantal en namen. De server bepaalt de prijs en valuta. Een transactiefunctie vergrendelt de evenementrij, controleert verkoopstatus en voorraad en legt bestelling en reservering samen vast. Iedere voorraadmutatie volgt dezelfde vergrendelingsafspraak. Betaalde plus gereserveerde plaatsen blijven samen binnen 56.
@@ -81,7 +83,9 @@ Gebruik foreign keys, passende unieke constraints, status- en bedragcontroles, R
 
 ### Ticketuitgifte en e-mail
 
-Elk betaald ticket bevat de huisstijl, documentairetitel, bezoekersnaam, ticketnummer, bestelreferentie, € 8,00, datum, tijd, LAB111 en LAB2. Het QR-token bestaat uit cryptografisch willekeurige gegevens zonder persoonsgegevens. Bewaar een hash voor validatie. Als hetzelfde token opnieuw nodig is voor PDF of verzending, bewaar het versleuteld met geauthenticeerde encryptie en een sleutel die uitsluitend op de server staat.
+Elk betaald ticket bevat de huisstijl, documentairetitel, bezoekersnaam, ticketnummer, bestelreferentie, € 8,00, datum, tijd, LAB111 en LAB2. De QR-code bevat een onvoorspelbaar token zonder persoonsgegevens. De scanner gebruikt straks de hash om het ticket te valideren.
+
+De implementatie leidt het token met HMAC af uit een geheime willekeurige serversleutel, het order-ID en de ticketpositie. Daardoor kan de server de QR-code voor een download of e-mailbijlage opnieuw maken met alleen de hash in het ticketrecord. Voor een veilige herhaalpoging bewaart de mailwachtrij de exacte verzendinhoud tijdelijk versleuteld onder een afzonderlijk afgeleide sleutel.
 
 De e-mail “Jouw tickets voor NaNegenMaanden” gaat automatisch naar de koper en bevat diens naam, bestelnummer, aantal, totaalbedrag, namen en ticketnummers, QR-codes of beveiligde downloadlinks, premièregegevens en instructies voor de ingang. Gebruik een duurzame mailtaak met beperkte retries en een stabiele provider-idempotentiesleutel per verzendopdracht. Bewaar de verzendstatus ook na het verstrijken van de provider-idempotentieperiode. Een bewuste herverzending krijgt een nieuwe verzendopdracht en gebruikt de bestaande tickets. Bij een mailfout blijven bestelling en tickets geldig. [Resend-idempotentie](https://resend.com/docs/dashboard/emails/idempotency-keys)
 
@@ -92,6 +96,8 @@ De e-mail “Jouw tickets voor NaNegenMaanden” gaat automatisch naar de koper 
 - **Bestellingen** (`/admin/orders`) toont bestelnummer, kopersnaam en e-mail, aantal, betaalde bedrag, betaalstatus, aankoopdatum en e-mailstatus. Beheerders kunnen zoeken, filteren op betaalstatus, de bestelling met tickets openen, mail opnieuw verzenden en CSV exporteren.
 - **Bezoekers** (`/admin/tickets`) toont bezoekersnaam, ticketnummer, koper, bestelnummer, betaalstatus, check-instatus, tijdstip en medewerker. Zoeken kan op bezoeker, koper en ticketnummer. Ondersteun filters voor wel of nog niet ingecheckte bezoekers, handmatige check-in, correctie na bevestiging met auditlog en CSV-export. Gebruik “Niet ingescand”, “Ingescand”, “Ongeldig” en “Geannuleerd”.
 - **Scanner** (`/admin/scanner`) gebruikt op iPhone en Android waar mogelijk de achtercamera, via HTTPS. Behandel cameratoestemming, herhaalde detecties en netwerkverlies. Bied handmatig zoeken als terugvaloptie. Geluid of trilling kan de visuele feedback aanvullen.
+
+Het beheer verifieert op de server de Supabase-identiteit en een sessie van maximaal één uur. Afmelding, deactivering of een gewijzigde rol trekt die sessie in. De beheerrol `admin` geeft toegang tot dashboard, klantgegevens, export en herverzending. Bij herverzending bewaart de mailtaak wie de aanvraag deed. De omzet telt alleen betaalde bestellingen. Terugbetaalde tickets blijven voorlopig uit de verkoopvoorraad.
 
 Valideer elke scan op de server en weiger onbekende, onbetaalde, geannuleerde, gerestitueerde en bij een ander evenement behorende tickets. De gecombineerde statuscontrole, conditionele update en auditregistratie lopen in een database-transactie. Bij twee gelijktijdige scans verandert precies één het ticket van geldig in ingecheckt. De tweede ziet de oorspronkelijke check-intijd. Handmatige check-in gebruikt dezelfde functie. Correcties worden apart vastgelegd met medewerker, tijd, reden en oude en nieuwe status.
 

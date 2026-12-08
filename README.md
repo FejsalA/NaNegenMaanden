@@ -4,7 +4,7 @@ Website voor de première van een Nederlandse studentendocumentaire over postnat
 
 Lokale map `ticket-website` · GitHub-repository `FejsalA/NaNegenMaanden`.
 
-**Status** · Fase 3 afgerond. De Nederlandstalige premièrepagina en het testformulier zijn beschikbaar. De ticketverkoop is gesloten. De filmposter heeft een tijdelijke aanduiding en de privacyverklaring en ticketvoorwaarden zijn concepten.
+**Status** · Stripe-testbetalingen geven per bezoeker een QR-ticket uit. Het team kan de verkoop, bestellingen, bezoekers en bevestigingsmails beheren via `/admin`. Zonder testconfiguratie blijft het publieke formulier een demo. De productiekaartverkoop is gesloten.
 
 ## Lokaal starten
 
@@ -25,6 +25,10 @@ Open [het ticketformulier](http://localhost:3000/tickets) en kies bijvoorbeeld d
 | `src/app/layout.tsx`, `src/app/globals.css` | Nederlandse documenttaal, metadata, lettertypes en publieke vormgeving. |
 | `src/lib/premiere.ts` | Centrale premièregegevens en Nederlandse weergave van datum, tijd en prijs. |
 | `src/lib/ticket-order.ts`, `tests/ticket-order.test.mjs` | Validatie van de demo-invoer en tests voor onder meer namen, e-mail, prijstotaal en de voorraadgrens. |
+| `supabase/migrations/`, `supabase/tests/` | Datamodel, eerste evenement, toegangsregels, voorraadfuncties en SQL-tests voor betalingen. |
+| `src/app/api/checkout/`, `src/app/api/webhooks/stripe/` | Stripe-test-Checkout, reserveringen, betaalstatus en afstemming met Stripe. |
+| `src/app/(public)/checkout/success/`, `src/lib/server/ticket-*.ts` | Bevestiging, afgeschermde PDF-download en verwerking van bevestigingsmails. |
+| `src/app/admin/`, `src/lib/server/admin-*.ts` | Uitnodigingsactivatie, login, toegangscontrole, dashboard, bestellingen, bezoekers, CSV en herverzending. |
 | `public/` | Standaard SVG-bestanden. Officieel beeldmateriaal en huisstijlbestanden zijn nog niet aangeleverd. |
 | `package.json`, `package-lock.json` | Scripts en vastgelegde afhankelijkheden. Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, TypeScript 5 en ESLint 10. |
 | `next.config.ts` | React Compiler aan, Tailwind via Turbopack, Cache Components niet ingeschakeld. |
@@ -40,43 +44,100 @@ npm exec -- tsc --noEmit --incremental false
 npm test
 ```
 
-De build genereert Next.js-typen. Start een geslaagde productiebuild lokaal met `npm start`. Gebruik op Windows `npm.cmd` als PowerShell het uitvoeren van `npm.ps1` blokkeert. De vier controles zijn in fase 3 uitgevoerd, met Node.js 22.15.0 en npm 10.9.2. Voor `npm test` is Node.js 22 of nieuwer nodig. De functionele testmatrix staat in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+De build genereert Next.js-typen. Start een geslaagde productiebuild lokaal met `npm start`. Gebruik op Windows `npm.cmd` als PowerShell het uitvoeren van `npm.ps1` blokkeert. De vier controles zijn in fase 7 uitgevoerd, met Node.js 22.15.0 en npm 10.9.2. Voor Supabase Auth en `npm test` is Node.js 22 of nieuwer nodig. De functionele testmatrix staat in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 ## Geplande omgevingsvariabelen
 
-De huidige publieke pagina's hebben geen dienstcredentials nodig. Bij de integratiefases komt er een `.env.example` met placeholders. `.gitignore` sluit momenteel alle `.env*`-bestanden uit. Voeg bij die wijziging alleen voor het template een uitzondering toe. Bewaar echte lokale waarden uitsluitend in `.env.local` en stel waarden voor preview en productie afzonderlijk in.
+De huidige publieke pagina's hebben geen dienstcredentials nodig. [`.env.example`](.env.example) bevat de namen en lege voorbeeldwaarden voor sleutels. Bewaar echte lokale waarden uitsluitend in `.env.local` en stel waarden voor preview en productie afzonderlijk in.
 
 | Variabele | Gepland gebruik |
 | --- | --- |
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase-project-URL. |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Publieke sleutel voor de beperkte Supabase-rol. De integratiefase bepaalt de uiteindelijke variabelenaam op basis van het gekozen sleuteltype, met voorkeur voor de huidige publishable key. |
-| `SUPABASE_SERVICE_ROLE_KEY` | Geprivilegieerde servertoegang. Kies bij inrichting het passende server-only sleuteltype en documenteer de werkelijke naam. |
+| `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | Publieke Supabase-sleutel voor de beperkte browserrollen. |
+| `SUPABASE_SECRET_KEY` | Server-only Supabase-sleutel die de Postgres-rol `service_role` gebruikt. |
+| `STRIPE_TEST_CHECKOUT_ENABLED` | Zet uitsluitend in een geïsoleerde testomgeving op `true` om de databasevoorraad en Stripe-testcheckout te gebruiken. |
 | `STRIPE_SECRET_KEY` | Server-only API-sleutel per Stripe-omgeving, in ontwikkeling uitsluitend testmodus. |
 | `STRIPE_WEBHOOK_SECRET` | Server-only handtekeninggeheim per webhookbestemming. De lokale Stripe CLI heeft een eigen geheim. |
+| `CHECKOUT_STATUS_SECRET` | Willekeurig servergeheim van minimaal 32 tekens voor de ondertekende statuscookie en checkoutlimiet. |
+| `CRON_SECRET` | Willekeurig servergeheim van minimaal 32 tekens voor het afgeschermde afstemmingsendpoint. |
 | `RESEND_API_KEY` | Server-only sleutel voor transactiemails. |
 | `EMAIL_FROM` | Testafzender of afzender op het geverifieerde productiedomein. |
 | `NEXT_PUBLIC_SITE_URL` | Vaste publieke basis-URL van de omgeving voor redirects en downloadlinks. |
-| `TICKET_TOKEN_ENCRYPTION_KEY` | Server-only sleutel voor het beveiligen van terug te lezen QR-tokens. |
+| `TICKET_TOKEN_SECRET` | Server-only sleutel van 32 willekeurige bytes in base64url. De sleutel leidt QR-tokens af en beveiligt mailinhoud tijdens retries. Houd deze sleutel stabiel voor eerder uitgegeven tickets. |
 
 Geef geheimen nooit een `NEXT_PUBLIC_`-prefix. Beperk servergeheimen tot servermodules en houd ze uit Git, logs en clientcode. Leg extra configuratie pas vast wanneer de toepassing die nodig heeft. [Supabase API-sleutels](https://supabase.com/docs/guides/getting-started/api-keys)
 
-## Geplande service-inrichting
+## Service-inrichting
 
 ### Supabase en migraties
 
-Maak eerst een apart ontwikkelproject. Gebruik later een gescheiden productieproject. Zodra migraties in `supabase/migrations/` staan, verbind de Supabase CLI met het bedoelde project en controleer de projectreferentie vóór toepassing. De geplande workflow is `supabase link --project-ref <project-ref>`, `supabase db push --dry-run` en daarna `supabase db push` op de gecontroleerde omgeving. Start de evenementvoorraad op 56 met de verkoop uit. Controleer RLS en de uitvoerrechten van transactiefuncties met anonieme en geautoriseerde rollen. [Supabase-migraties](https://supabase.com/docs/guides/deployment/database-migrations)
+Maak eerst een apart Supabase-ontwikkelproject en gebruik later een gescheiden productieproject. Initialiseer de CLI-configuratie eenmalig met `supabase init` als die ontbreekt. Meld je daarna aan, koppel het ontwikkelproject en controleer de referentie en de migraties voordat je schrijft. De initiële migratie bevat het première-record met slug `nanegenmaanden`, 56 plaatsen, € 8,00 per ticket en gesloten verkoop. [Supabase-migraties](https://supabase.com/docs/guides/deployment/database-migrations)
+
+```sh
+supabase login
+supabase link --project-ref PROJECT_REF
+supabase db push --remote --dry-run
+supabase db push --remote
+```
+
+Voer de SQL-tests met een eigenaarssessie uit op een geïsoleerde testdatabase waarop alle migraties zijn toegepast en het première-record nog de beginwaarden heeft. Vul `NANEGENMAANDEN_DEV_DATABASE_URL` lokaal in of gebruik de beveiligde databaseverbinding in je eigen omgeving. De tests rollen hun testdata terug.
+
+```sh
+psql "$NANEGENMAANDEN_DEV_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/inventory.sql
+psql "$NANEGENMAANDEN_DEV_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/stripe_checkout.sql
+psql "$NANEGENMAANDEN_DEV_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/ticket_fulfillment.sql
+psql "$NANEGENMAANDEN_DEV_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/administration.sql
+```
+
+De voorraad- en checkoutfuncties zijn alleen beschikbaar voor de serverrol. Houd `ticketing_private` buiten de door Supabase Data API geëxposeerde schema's. De database rekent met de evenementprijs. De checkout hergebruikt bij een retry het order-UUID en de Stripe-idempotentiesleutel. Voor een kosteloze test in de demo blijven deze diensten uitgeschakeld.
 
 ### Stripe Checkout en webhooks
 
-Gebruik tijdens ontwikkeling uitsluitend Stripe-testmodus. Controleer beschikbare betaalmethoden in het Dashboard en test iDEAL/Wero specifiek. Zodra de webhookroute bestaat, stuurt de Stripe CLI lokale testevents door met `stripe listen --forward-to localhost:3000/api/webhooks/stripe`. Gebruik het door de CLI gemelde geheim in `.env.local`. Configureer in productie een eigen HTTPS-bestemming op `/api/webhooks/stripe` met bijbehorend geheim. Abonneer de bestemming op Checkout-voltooiing, asynchroon succes en mislukken, sessieverloop en de events die nodig zijn voor de gekozen restitutieroute. Controleer de route met echte testsessies. [Stripe-webhooks](https://docs.stripe.com/webhooks) · [Stripe iDEAL/Wero](https://docs.stripe.com/payments/ideal)
+1. Pas de migraties toe op een apart Supabase-ontwikkelproject. Gebruik een Stripe-testaccount met de gewenste betaalmethoden. Checkout toont de geschikte, in het Stripe Dashboard ingeschakelde methoden. Controleer daar iDEAL/Wero specifiek. Houd dezelfde Stripe-testomgeving en site-URL aan zolang er testreserveringen openstaan.
+2. Kopieer `.env.example` naar `.env.local` en vul de testconfiguratie in. Zet `NEXT_PUBLIC_SITE_URL` op exact de origin die je in de browser gebruikt. Gebruik een test-API-sleutel, `CHECKOUT_STATUS_SECRET`, `TICKET_TOKEN_SECRET` en `STRIPE_TEST_CHECKOUT_ENABLED=true`. Start de Stripe CLI en zet het getoonde ondertekeningsgeheim in `STRIPE_WEBHOOK_SECRET`, gevolgd door een herstart van Next.js.
+3. Zet in de ontwikkelomgeving de verkoop voor slug `nanegenmaanden` aan en gebruik voor de eerste proef een capaciteit van één plaats in een schone testdatabase. Voer een aankoop uit vanuit `/tickets` met fictieve namen en Stripe-testbetaalgegevens. Herhaal met twee gelijktijdige aanvragen, een dubbele webhook, uitgestelde betaling en een verlopen sessie. De live API-sleutel wordt in deze fase geweigerd.
+
+```sh
+stripe listen --events checkout.session.completed,checkout.session.async_payment_succeeded,checkout.session.async_payment_failed,checkout.session.expired --forward-to localhost:3000/api/webhooks/stripe
+```
+
+In de testcheckout verifieert de server de handtekening, haalt de actuele Stripe-sessie op en controleert orderreferentie, hoeveelheid, valuta en bedrag. Betaalbevestiging, ticketuitgifte en de eerste mailtaak worden in één databasetransactie vastgelegd. De betaalstatuspagina en PDF-download gebruiken dezelfde ondertekende browsercookie, geldig voor 48 uur. Een e-mailbijlage blijft onafhankelijk van die cookie bruikbaar. [Stripe-webhooks](https://docs.stripe.com/webhooks) · [Stripe iDEAL/Wero](https://docs.stripe.com/payments/ideal)
+
+**Afstemming.** Roep `GET /api/checkout/reconcile` aan met de header `Authorization: Bearer <CRON_SECRET>`. Het endpoint werkt bekende sessies bij, zoekt ontbrekende Stripe-koppelingen op en vult oudere betaalde testorders aan met tickets en een mailtaak. Er is nog geen planning geactiveerd. Als een Stripe-aanmaakpoging een onzekere uitkomst heeft en afstemming geen sessie vindt, blijft de plaats gereserveerd. Onderzoek dan de testorder en de bijbehorende Stripe-aanvraag met idempotentiesleutel `nanegenmaanden-checkout-<order-UUID>`. Rond een bekende, definitief mislukte of verlopen sessie af via de webhook of afstemming.
+
+### Tickets en PDF
+
+Genereer de voor ticketuitgifte vereiste waarde van `TICKET_TOKEN_SECRET` lokaal en bewaar die in `.env.local` of de beveiligde omgevingsconfiguratie.
+
+```sh
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+De QR-code heeft één onvoorspelbaar token per ticket. De database bewaart een hash voor latere scannervalidatie. De PDF bevat één A4-pagina per bezoeker, met naam, ticketnummer, QR-code en evenementgegevens. De serverfonts zijn DejaVu Sans en GNU Unifont, met hun licenties naast de bestanden.
 
 ### Resend
 
-Gebruik voor tests het door Resend ondersteunde testadres `onboarding@resend.dev` en het e-mailadres van het Resend-account. Test met fictieve orders. Het team heeft nog geen eigen domein of zakelijke mailbox. Voor productie moet het team een afzenderdomein beheren, de vereiste DNS-records bij Resend verifiëren, `EMAIL_FROM` instellen en een werkend antwoordadres opgeven. Controleer bezorging en herverzending vóór het openen van de verkoop. [Resend-testbeperkingen](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain)
+Stel `RESEND_API_KEY` en `EMAIL_FROM` in. Gebruik voor tests het door Resend ondersteunde afzenderadres `onboarding@resend.dev` en gebruik het e-mailadres van het Resend-account als koper. Gebruik verder fictieve ordergegevens. Bij een bevestigde testbetaling probeert de server de mail direct te verzenden. Roep voor openstaande mailtaken `GET /api/tickets/email` aan met `Authorization: Bearer <CRON_SECRET>`. Per aanroep worden maximaal drie klaargezette taken verwerkt. Dit endpoint kan later periodiek worden aangeroepen.
+
+Een tijdelijke fout houdt de mailtaak beschikbaar voor een retry met dezelfde versleutelde berichtinhoud en dezelfde Resend-idempotentiesleutel. Automatische retries stoppen na maximaal zes pogingen of binnen 23 uur na de eerste poging, zodat ze binnen de 24 uur van Resend blijven. Beheerders kunnen een nieuwe verzending aanvragen op de detailpagina van een betaalde bestelling met geldige tickets. De aanvraag wordt aan het account gekoppeld en gebruikt de bestaande tickets. Voor productie moet het team een afzenderdomein beheren, de DNS-records bij Resend verifiëren, `EMAIL_FROM` instellen en een werkend antwoordadres opgeven. [Resend-testbeperkingen](https://resend.com/docs/knowledge-base/403-error-resend-dev-domain) · [Resend-idempotentie](https://resend.com/docs/dashboard/emails/idempotency-keys)
 
 ### Beheeraccounts
 
-Schakel publieke registratie uit en nodig zes teamleden individueel uit via Supabase Auth zodra beheer is geïmplementeerd. Koppel elk gebruikers-ID aan een actieve rij in `admin_users` met de afgesproken rol. Test de login, toegangsweigering en intrekking. Gebruik individuele accounts voor herleidbare check-ins en correcties.
+1. Stel `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SECRET_KEY` en `NEXT_PUBLIC_SITE_URL` in. Schakel publieke registratie uit in Supabase Auth en stel de Auth Site URL in op dezelfde origin als de website. Voor uitnodigingen aan alle teamleden kan een eigen SMTP-configuratie nodig zijn.
+2. Gebruik in de Supabase-mailtemplate **Invite user** een activeringslink zoals hieronder. Schakel kliktracking voor deze uitnodigingen uit. Via het URL-fragment gaat het eenmalige token bij het openen van de pagina niet mee in het HTTP-adres.
+3. Nodig de zes teamleden afzonderlijk uit vanuit het Supabase Dashboard. Geef hun Auth-ID vóór activatie elk een actieve rij in `public.admin_users` met de rol `admin`. Voor een al door de organisator ingericht wachtwoordaccount kun je direct `/admin/login` gebruiken.
+4. Laat elk teamlid zelf het wachtwoord instellen. Test vervolgens `/admin/login`, de bestellingen en bezoekers, CSV-download en afmelden. Met `active = false` trek je de beheertoegang en bestaande beheersessies direct in.
+
+```html
+<a href="{{ .SiteURL }}/admin/activate#token_hash={{ .TokenHash }}">Activeer je beheeraccount</a>
+```
+
+```sql
+insert into public.admin_users (user_id, full_name, role, active)
+values ('VERVANG_DOOR_AUTH_USER_UUID', 'Naam teamlid', 'admin', true);
+```
+
+Een beheersessie duurt maximaal één uur. Het systeem verifieert de Supabase-identiteit en de actieve beheersessie op elke beschermde aanvraag. Zoektermen staan tijdelijk in een HttpOnly-cookie in plaats van in de URL. CSV-bestanden volgen het ingestelde filter en behandelen potentieel uitvoerbare spreadsheetcellen als tekst. Het dashboard telt alleen betaalde orders mee voor omzet. In lijn met het huidige voorraadbeleid komen terugbetaalde plaatsen voorlopig niet opnieuw in verkoop. [Supabase-mailtemplates](https://supabase.com/docs/guides/auth/auth-email-templates) · [Supabase Auth SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
 
 ### Vercel
 

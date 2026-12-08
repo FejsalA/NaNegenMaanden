@@ -3,6 +3,7 @@ import Link from "next/link";
 
 export const metadata: Metadata = {
   robots: { index: false, follow: true },
+  referrer: "no-referrer",
 };
 
 export default function CheckoutLayout({ children }: LayoutProps<"/checkout">) {

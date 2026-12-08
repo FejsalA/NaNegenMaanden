@@ -15,6 +15,7 @@ const priceFormat = new Intl.NumberFormat("nl-NL", {
 });
 
 export const premiere = {
+  slug: "nanegenmaanden",
   title: "NaNegenMaanden",
   description:
     "NaNegenMaanden is een documentaire die aandacht vraagt voor postnatale depressie. Door persoonlijke verhalen en verschillende perspectieven zichtbaar te maken, willen we bijdragen aan meer begrip, herkenning en openheid rondom mentale gezondheid na de bevalling.",

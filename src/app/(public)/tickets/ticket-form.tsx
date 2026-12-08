@@ -43,9 +43,11 @@ function TextField({ id, label, value, onChange, error, type = "text" }: TextFie
 export default function TicketForm({
   testInventory,
   unitPriceCents,
+  demo,
 }: {
   testInventory: number;
   unitPriceCents: number;
+  demo: boolean;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<TicketDraft>({
@@ -60,6 +62,10 @@ export default function TicketForm({
   const [termsAccepted, setTermsAccepted] = useState(false);
   const [privacyRead, setPrivacyRead] = useState(false);
   const [checkoutAttempted, setCheckoutAttempted] = useState(false);
+  const [checkoutError, setCheckoutError] = useState("");
+  const [sending, setSending] = useState(false);
+  const sendingRef = useRef(false);
+  const attemptId = useRef<string>(null);
   const formHeading = useRef<HTMLHeadingElement>(null);
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const errorSummary = useRef<HTMLParagraphElement>(null);
@@ -80,7 +86,7 @@ export default function TicketForm({
     requestAnimationFrame(() => reviewHeading.current?.focus());
   }
 
-  function openDemoStatus(event: FormEvent<HTMLFormElement>) {
+  async function submitCheckout(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setCheckoutAttempted(true);
 
@@ -89,12 +95,56 @@ export default function TicketForm({
       return;
     }
 
-    router.push("/checkout/success");
+    if (demo) {
+      router.push("/checkout/success");
+      return;
+    }
+
+    if (sendingRef.current) return;
+    sendingRef.current = true;
+    setSending(true);
+    setCheckoutError("");
+    try {
+      attemptId.current ??= crypto.randomUUID();
+      const response = await fetch("/api/checkout", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ ...draft, attemptId: attemptId.current, termsAccepted, privacyRead }),
+      });
+      const data = await response.json();
+      if (response.ok && typeof data.redirectUrl === "string") {
+        window.location.assign(data.redirectUrl);
+        return;
+      }
+
+      switch (data.error) {
+        case "insufficient_inventory":
+          setCheckoutError("Er zijn niet genoeg tickets beschikbaar. Kies minder tickets of kom later terug.");
+          break;
+        case "sales_closed":
+          setCheckoutError("De ticketverkoop is gesloten.");
+          break;
+        case "rate_limited":
+          setCheckoutError("Te veel pogingen. Wacht enkele minuten en probeer opnieuw.");
+          break;
+        case "checkout_ended":
+          attemptId.current = null;
+          setCheckoutError("Deze betaalpoging is beëindigd. Je kunt opnieuw proberen.");
+          break;
+        default:
+          setCheckoutError("Stripe Checkout kan nu niet worden geopend. Probeer opnieuw met dezelfde gegevens.");
+      }
+    } catch {
+      setCheckoutError("De verbinding is onderbroken. Probeer opnieuw met dezelfde gegevens.");
+    } finally {
+      sendingRef.current = false;
+      setSending(false);
+    }
   }
 
   if (review && order) {
     return (
-      <form className="booking-panel" onSubmit={openDemoStatus} noValidate>
+      <form className="booking-panel" onSubmit={submitCheckout} noValidate>
         <h2 tabIndex={-1} ref={reviewHeading}>Controleer je bestelling</h2>
         <dl className="booking-review">
           <div><dt>Koper</dt><dd>{order.purchaserName}</dd></div>
@@ -147,19 +197,25 @@ export default function TicketForm({
             </div>
           </div>
         </div>
+        {checkoutError && <p className="field-error" role="alert">{checkoutError}</p>}
         <div className="booking-actions">
-          <button type="submit" className="booking-button">Bekijk testbetaalstatus</button>
+          <button type="submit" className="booking-button" disabled={sending}>
+            {demo ? "Bekijk testbetaalstatus" : sending ? "Stripe wordt geopend…" : "Naar Stripe-testbetaling"}
+          </button>
           <button
             type="button"
             className="booking-secondary"
+            disabled={sending}
             onClick={() => {
+              attemptId.current = null;
+              setCheckoutError("");
               setReview(false);
               requestAnimationFrame(() => formHeading.current?.focus());
             }}
           >
             Gegevens wijzigen
           </button>
-          <Link className="booking-secondary" href="/checkout/cancel">Test afbreken</Link>
+          {demo && <Link className="booking-secondary" href="/checkout/cancel">Test afbreken</Link>}
         </div>
       </form>
     );

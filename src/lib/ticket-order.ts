@@ -22,7 +22,7 @@ export function validateTicketDraft(draft: TicketDraft, availableTickets: number
   const attendees = draft.attendees.map((name) => name.trim());
 
   if (!Number.isInteger(draft.quantity) || draft.quantity < 1 || draft.quantity > availableTickets) {
-    errors.quantity = "Kies een aantal binnen de beschikbare testvoorraad.";
+    errors.quantity = "Kies een aantal binnen de beschikbare voorraad.";
   }
 
   if (!purchaserName || purchaserName.length > ticketNameLimit) {

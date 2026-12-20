@@ -41,6 +41,7 @@ async function databaseRequest<T>(path: string, parameters?: Record<string, unkn
     },
     body: parameters ? JSON.stringify(parameters) : undefined,
     cache: "no-store",
+    redirect: "error",
     signal: AbortSignal.timeout(6000),
   });
   if (!response.ok) {

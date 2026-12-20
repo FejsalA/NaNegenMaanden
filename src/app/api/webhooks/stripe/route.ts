@@ -1,5 +1,6 @@
 import type Stripe from "stripe";
 import { after } from "next/server";
+import { readBoundedBody } from "@/lib/server/read-body";
 import { sendTicketConfirmation } from "@/lib/server/ticket-email";
 import {
   checkoutEventTypes, checkoutOrderId, createStripe, retrieveSession, stripeCheckoutConfig, syncStripeSession,
@@ -11,16 +12,22 @@ export async function POST(request: Request) {
   const signature = request.headers.get("stripe-signature");
   if (!signature) return new Response(null, { status: 400 });
 
+  const body = await readBoundedBody(request, 512 * 1024);
+  if (!body) return new Response(null, { status: 413 });
   const stripe = createStripe(config);
   let event: Stripe.Event;
   try {
-    event = stripe.webhooks.constructEvent(await request.text(), signature, config.webhookSecret);
+    event = stripe.webhooks.constructEvent(Buffer.from(body), signature, config.webhookSecret);
   } catch {
     return new Response(null, { status: 400 });
   }
+  if (!event || typeof event.type !== "string") return new Response(null, { status: 400 });
   if (event.livemode || !checkoutEventTypes.has(event.type)) return new Response(null, { status: 204 });
 
-  const snapshot = event.data.object as Stripe.Checkout.Session;
+  const snapshot = event.data?.object as Stripe.Checkout.Session | undefined;
+  if (snapshot?.object !== "checkout.session" || typeof snapshot.id !== "string") {
+    return new Response(null, { status: 400 });
+  }
   const orderId = checkoutOrderId(snapshot);
   if (!orderId) return new Response(null, { status: 204 });
 

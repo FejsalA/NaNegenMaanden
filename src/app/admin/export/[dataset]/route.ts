@@ -1,7 +1,7 @@
 import { adminCsv, adminFilters, admissionLabels, emailLabels, paymentLabels } from "@/lib/admin";
 import { readAdminSearch, readAdminSession } from "@/lib/server/admin-auth";
 import { adminDate, readAdminExport } from "@/lib/server/admin-db";
-import { ticketNumber } from "@/lib/server/tickets";
+import { ticketNumber } from "@/lib/premiere";
 
 const privateHeaders = {
   "Cache-Control": "private, no-store",

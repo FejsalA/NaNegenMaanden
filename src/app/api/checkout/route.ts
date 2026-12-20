@@ -6,6 +6,7 @@ import { premiere } from "@/lib/premiere";
 import { CheckoutDatabaseError, checkoutRpc, readOrder, type CheckoutOrder } from "@/lib/server/checkout-db";
 import { sendTicketConfirmation } from "@/lib/server/ticket-email";
 import { ticketFulfillmentConfigured } from "@/lib/server/tickets";
+import { readBoundedJson } from "@/lib/server/read-body";
 import {
   checkoutOrderId,
   createStatusCookie,
@@ -26,30 +27,6 @@ function failure(reason: string, status: number) {
   return NextResponse.json({ error: reason }, { status, headers: { "Cache-Control": "no-store" } });
 }
 
-async function readPayload(request: Request) {
-  const reader = request.body?.getReader();
-  if (!reader) return null;
-  const decoder = new TextDecoder("utf-8", { fatal: true });
-  let length = 0;
-  let text = "";
-  try {
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) return JSON.parse(text + decoder.decode());
-      length += value.byteLength;
-      if (length > maxBodyBytes) {
-        await reader.cancel();
-        return null;
-      }
-      text += decoder.decode(value, { stream: true });
-    }
-  } catch {
-    return null;
-  } finally {
-    reader.releaseLock();
-  }
-}
-
 export async function POST(request: Request) {
   const config = stripeCheckoutConfig();
   if (!config || !ticketFulfillmentConfigured() || process.env.STRIPE_TEST_CHECKOUT_ENABLED !== "true") {
@@ -58,7 +35,7 @@ export async function POST(request: Request) {
   if (request.headers.get("origin") !== config.origin) return failure("invalid_origin", 403);
   if (request.headers.get("content-type")?.split(";")[0] !== "application/json") return failure("invalid_request", 415);
 
-  const input = parseCheckoutRequest(await readPayload(request), premiere.capacity);
+  const input = parseCheckoutRequest(await readBoundedJson(request, maxBodyBytes), premiere.capacity);
   if (!input) return failure("invalid_request", 400);
 
   try {

@@ -37,5 +37,9 @@ export function formatTicketAmount(cents: number) {
   return priceFormat.format(cents / 100);
 }
 
+export function ticketNumber(number: number) {
+  return `NNM-${String(number).padStart(4, "0")}`;
+}
+
 export const ticketPrice = formatTicketAmount(premiere.ticketPriceCents);
 export const salesStatus = "Ticketverkoop nog gesloten";

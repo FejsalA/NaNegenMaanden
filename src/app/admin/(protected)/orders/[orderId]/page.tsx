@@ -2,10 +2,9 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { admissionLabels, emailLabels, paymentLabels } from "@/lib/admin";
 import { checkoutAttemptPattern } from "@/lib/checkout";
-import { formatTicketAmount } from "@/lib/premiere";
+import { formatTicketAmount, ticketNumber } from "@/lib/premiere";
 import { requireAdmin } from "@/lib/server/admin-auth";
 import { adminDate, readAdminOrder } from "@/lib/server/admin-db";
-import { ticketNumber } from "@/lib/server/tickets";
 import { resendOrderEmail } from "./actions";
 
 const notices: Record<string, string> = {

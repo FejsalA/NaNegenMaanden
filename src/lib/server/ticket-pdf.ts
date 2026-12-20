@@ -4,8 +4,8 @@ import { join } from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
 import QRCode from "qrcode";
-import { formatTicketAmount, premiere } from "@/lib/premiere";
-import { bundleTickets, ticketEventDetails, ticketNumber, type TicketBundle } from "./tickets";
+import { formatTicketAmount, premiere, ticketNumber } from "@/lib/premiere";
+import { bundleTickets, ticketEventDetails, type TicketBundle } from "./tickets";
 
 const ink = rgb(0.16, 0.11, 0.12);
 const wine = rgb(0.23, 0.15, 0.16);

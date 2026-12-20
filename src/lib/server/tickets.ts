@@ -63,10 +63,6 @@ export function bundleTickets(bundle: TicketBundle) {
   });
 }
 
-export function ticketNumber(number: number) {
-  return `NNM-${String(number).padStart(4, "0")}`;
-}
-
 export function ticketEventDetails(event: TicketBundle["event"]) {
   const date = new Intl.DateTimeFormat("nl-NL", { dateStyle: "long", timeZone: event.time_zone });
   const time = new Intl.DateTimeFormat("nl-NL", {

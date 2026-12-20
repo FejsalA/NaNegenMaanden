@@ -23,24 +23,39 @@ export async function GET(request: Request) {
     const missing = orders.filter((order) => !order.stripe_checkout_session_id && order.stripe_creation_attempts > 0);
     const discovered = new Map<string, string>();
     const ambiguous = new Set<string>();
+    const counts = { checked: orders.length, reconciled: 0, needsReview: 0, errors: 0 };
 
     if (missing.length) {
       const candidates = new Set(missing.map((order) => order.id));
       const earliest = Math.min(...missing.map((order) => Date.parse(order.created_at)));
       const latest = Math.max(...missing.map((order) => Date.parse(order.reservation_expires_at)));
-      await stripe.checkout.sessions.list({
-        created: { gte: Math.floor(earliest / 1000) - 60, lte: Math.floor(latest / 1000) + 60 },
-        limit: 100,
-      }).autoPagingEach((session) => {
-        const orderId = checkoutOrderId(session);
-        if (orderId && candidates.has(orderId)) {
-          if (discovered.has(orderId)) ambiguous.add(orderId);
-          discovered.set(orderId, session.id);
+      try {
+        let startingAfter: string | undefined;
+        for (let pageIndex = 0; pageIndex < 3; pageIndex++) {
+          const page = await stripe.checkout.sessions.list({
+            created: { gte: Math.floor(earliest / 1000) - 60, lte: Math.floor(latest / 1000) + 60 },
+            limit: 100,
+            starting_after: startingAfter,
+          });
+          for (const session of page.data) {
+            const orderId = checkoutOrderId(session);
+            if (orderId && candidates.has(orderId)) {
+              if (discovered.has(orderId)) ambiguous.add(orderId);
+              discovered.set(orderId, session.id);
+            }
+          }
+          if (!page.has_more) break;
+          startingAfter = page.data.at(-1)?.id;
+          if (!startingAfter || pageIndex === 2) throw new Error("stripe_session_search_incomplete");
         }
-      });
+      } catch {
+        // A partial search may hide a second session for the same order.
+        discovered.clear();
+        ambiguous.clear();
+        counts.errors++;
+      }
     }
 
-    const counts = { checked: orders.length, reconciled: 0, needsReview: 0, errors: 0 };
     for (let index = 0; index < orders.length; index += 8) {
       const results = await Promise.allSettled(orders.slice(index, index + 8).map(async (order) => {
         const sessionId = order.stripe_checkout_session_id ?? discovered.get(order.id);

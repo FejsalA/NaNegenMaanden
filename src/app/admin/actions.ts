@@ -2,9 +2,9 @@
 
 import { redirect } from "next/navigation";
 import { adminFilters, adminListUrl, type AdminDataset } from "@/lib/admin";
-import { checkoutRpc } from "@/lib/server/checkout-db";
 import {
-  adminAuthClient, allowAdminAuthentication, endAdminSession, requireAdmin, startAdminSession, storeAdminSearch,
+  adminAuthClient, allowAdminAuthentication, endAdminSession, readStaffMember, requireAdmin,
+  staffHome, startAdminSession, storeAdminSearch, type StaffRole,
 } from "@/lib/server/admin-auth";
 
 export async function signInAdmin(formData: FormData) {
@@ -14,12 +14,14 @@ export async function signInAdmin(formData: FormData) {
     typeof password !== "string" || password.length === 0 || password.length > 128) redirect("/admin/login?error=denied");
 
   let outcome = "unavailable";
+  let role: StaffRole | null = null;
   try {
     const client = adminAuthClient();
     if (client) {
       if (await allowAdminAuthentication()) {
         const { data: { session }, error } = await client.auth.signInWithPassword({ email: email.trim(), password });
-        outcome = !error && session && await startAdminSession(session) ? "ok" : "denied";
+        role = !error && session ? await startAdminSession(session) : null;
+        outcome = "denied";
       } else {
         outcome = "limit";
       }
@@ -27,7 +29,7 @@ export async function signInAdmin(formData: FormData) {
   } catch {
     console.error("admin_sign_in_failed");
   }
-  redirect(outcome === "ok" ? "/admin" : `/admin/login?error=${outcome}`);
+  redirect(role ? staffHome(role) : `/admin/login?error=${outcome}`);
 }
 
 export async function activateAdmin(formData: FormData) {
@@ -40,27 +42,25 @@ export async function activateAdmin(formData: FormData) {
       password !== formData.get("confirmation")) return { error: "Gebruik twee gelijke wachtwoorden van 12 tot 128 tekens." };
 
   let outcome = "unavailable";
+  let role: StaffRole | null = null;
   try {
     const client = adminAuthClient();
     if (client) {
       if (!await allowAdminAuthentication()) return { error: "Te veel pogingen. Probeer het over enkele minuten opnieuw." };
       const { data: { session }, error } = await client.auth.verifyOtp({ token_hash: tokenHash, type: "invite" });
       if (!error && session) {
-        const [member] = await checkoutRpc<{ user_id: string }[]>("admin_member", { p_user_id: session.user.id });
+        const member = await readStaffMember(session.user.id);
         if (member) {
           const result = await client.auth.updateUser({ password });
-          outcome = !result.error && await startAdminSession(session) ? "ok" : "denied";
-        } else {
-          outcome = "denied";
+          role = !result.error ? await startAdminSession(session) : null;
         }
-      } else {
-        outcome = "denied";
       }
+      outcome = "denied";
     }
   } catch {
     console.error("admin_activation_failed");
   }
-  redirect(outcome === "ok" ? "/admin" : `/admin/activate?error=${outcome}`);
+  redirect(role ? staffHome(role) : `/admin/activate?error=${outcome}`);
 }
 
 export async function signOutAdmin() {

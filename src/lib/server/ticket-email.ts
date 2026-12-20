@@ -1,9 +1,9 @@
 import "server-only";
-import { formatTicketAmount, premiere } from "@/lib/premiere";
+import { formatTicketAmount, premiere, ticketNumber } from "@/lib/premiere";
 import { decryptTicketEmail, encryptTicketEmail } from "@/lib/ticket-token";
 import { checkoutRpc } from "./checkout-db";
 import { createTicketPdf } from "./ticket-pdf";
-import { readTicketBundle, ticketEventDetails, ticketNumber, ticketSecret, type TicketBundle } from "./tickets";
+import { readTicketBundle, ticketEventDetails, ticketSecret, type TicketBundle } from "./tickets";
 
 type TicketEmailJob = {
   job_id: string;
@@ -76,6 +76,7 @@ export async function sendNextTicketEmail(orderId: string | null = null) {
       },
       body: payload,
       cache: "no-store",
+      redirect: "error",
       signal: AbortSignal.timeout(10_000),
     });
   } catch {

@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { readAdminSession } from "@/lib/server/admin-auth";
+import { readStaffSession, staffHome } from "@/lib/server/admin-auth";
 import { signInAdmin, signOutAdmin } from "../actions";
 
 const errors: Record<string, string> = {
@@ -13,7 +13,8 @@ const errors: Record<string, string> = {
 export default async function AdminLogin({ searchParams }: PageProps<"/admin/login">) {
   const { error } = await searchParams;
   const logoutFailed = error === "logout";
-  if (!logoutFailed && await readAdminSession()) redirect("/admin");
+  const member = logoutFailed ? null : await readStaffSession();
+  if (member) redirect(staffHome(member.role));
 
   return (
     <main className="admin-access">

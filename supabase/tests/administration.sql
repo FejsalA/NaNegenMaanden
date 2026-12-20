@@ -36,7 +36,8 @@ begin
   assert not has_function_privilege('authenticated', 'public.enqueue_admin_resend(text,uuid,uuid,text)', 'EXECUTE');
   assert not has_table_privilege('service_role', 'ticketing_private.admin_sessions', 'SELECT');
   assert not public.open_admin_session('79ae5dcb-af24-40b6-9fcc-b33c0698ff01', repeat('b', 64), 3600);
-  assert not public.open_admin_session('79ae5dcb-af24-40b6-9fcc-b33c0698ff02', repeat('c', 64), 3600);
+  assert public.open_admin_session('79ae5dcb-af24-40b6-9fcc-b33c0698ff02', repeat('c', 64), 3600);
+  assert not exists (select 1 from public.read_admin_session('79ae5dcb-af24-40b6-9fcc-b33c0698ff02', repeat('c', 64)));
   assert not public.open_admin_session('79ae5dcb-af24-40b6-9fcc-b33c0698ff03', repeat('d', 64), 3600);
   assert public.open_admin_session(admin_id, admin_hash, 3600);
   assert (select full_name from public.read_admin_session(admin_id, admin_hash)) = 'Test Beheer';

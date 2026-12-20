@@ -47,6 +47,13 @@
 - ESLint, TypeScript, de productiebuild, elf Node-tests en vier SQL-tests zijn geslaagd. HTTP-proeven met PostgreSQL 17.12 en nagebootste Supabase Auth controleerden activatie, login, directe routes, export, zoekfilters, herverzending, afmelding en het intrekken van toegang. Ook een gewone, een inactieve en een alleen voor check-in aangewezen gebruiker kregen geen beheersessie.
 - Zes individuele accounts zijn nog niet ingericht in een gehost Supabase-project. Uitnodigingen, gehoste bezorging en een mobiele browsercontrole staan open. Check-in, correcties en de scanner blijven onderdeel van fase 8.
 
+## Status na fase 8
+
+- `/admin/scanner` verwerkt camerascans en handmatige check-in. Accounts met rol `check_in` mogen de scanner gebruiken. Correcties blijven bij de rol `admin` en vragen een reden en expliciete bevestiging.
+- PostgreSQL valideert de order, het evenement en de ticketstatus en registreert de scan in dezelfde transactie. Een dubbele scan krijgt de oorspronkelijke tijd terug. Een correctie legt de voorgaande tijd en medewerker vast en treft alleen de versie die de beheerder zag.
+- ESLint, TypeScript, de productiebuild, veertien Node-tests en vijf SQL-tests zijn geslaagd. Een HTTP-proef met PostgreSQL 17.12 en nagebootste Supabase Auth controleerde de wachtende tweede scan, identieke oorspronkelijke check-intijd, handmatige check-in, correctie en beperkte scannerrechten. ZXing las de exacte tokenwaarde uit een door de ticketgenerator gemaakt QR-beeld.
+- Cameratoestemming, achtercamera en verbindingsverlies moeten op een echte iPhone en Android-telefoon via HTTPS worden gecontroleerd. De ingesloten browserpreview was niet beschikbaar.
+
 ## Fases en afrondingscriteria
 
 | Fase | Werk en resultaat | Afhankelijkheden en controle |
@@ -58,7 +65,7 @@
 | 5 · Voorraad en Stripe | Voorraad, Stripe-testcheckout, ondertekende webhooks, idempotentie en afstemmingsendpoint geïmplementeerd. | Draai de gehoste end-to-end aankoop op een ontwikkelproject met één plaats en controleer accountgebonden betaalmethoden. |
 | 6 · Tickets, PDF en e-mail | QR-ticketuitgifte, beveiligde PDF, bevestiging en duurzame e-mailretry geïmplementeerd. | Lokale PDF- en uitvalproef geslaagd. Test het bezorgpad met geconfigureerde gehoste diensten. |
 | 7 · Auth en beheer | Login, activatie, autorisatie, dashboard, lijsten, CSV en herverzending geïmplementeerd. | Nodig de zes teamleden uit in het gehoste Supabase-project en doorloop de controles uit de README. |
-| 8 · Scanner en check-in | Bouw cameraweergave, servervalidatie, auditlog, handmatige check-in en bevestigde correctie. | Test op echte iPhone- en Android-apparaten via HTTPS, inclusief cameratoestemming, netwerkverlies en twee gelijktijdige scans. |
+| 8 · Scanner en check-in | Cameraweergave, servervalidatie, auditlog, handmatige check-in en bevestigde correctie geïmplementeerd. | Gelijktijdigheid en rechten lokaal getest. Een praktijktest op iPhone en Android via HTTPS staat open. |
 | 9 · Beveiliging en acceptatie | Doorloop de testmatrix, controleer privacy, uitlekken van tokens, rate limiting, foutpaden en herstelprocedures. Oefen verkoop en entree in een afgescheiden omgeving. | Betrek het team bij de test en registreer uitgevoerde controles, uitkomsten en open bevindingen. |
 | 10 · Productie en livegang | Richt productieprojecten, domein, geautoriseerde webhooks, e-mail, beheeraccounts en herstel in. Verifieer de deployment en schakel verkoop afzonderlijk in na akkoord. | Bevestig organisator, juridische teksten, Vercel-plan en kosten, live Stripe-geschiktheid en afzenderdomein. Deployment en livebetalingen vereisen expliciete toestemming. |
 
@@ -103,6 +110,6 @@ Voer na relevante implementatiewijzigingen ESLint, TypeScript, de productiebuild
 - [ ] Testmatrix afgerond. Verkoopsluiting en beleid voor eventuele terugbetalingen en herverkoop bevestigd.
 - [ ] Expliciet akkoord voor deployment en livebetalingen verkregen. Verkoop pas daarna geopend.
 
-## Overdracht na fase 7
+## Overdracht na fase 8
 
-Richt de zes accounts in het Supabase-ontwikkelproject in volgens de [README](README.md). Geef apart akkoord voor fase 8, waarin mobiele QR-validatie, handmatige check-in en herstel van een foutieve check-in worden toegevoegd.
+Richt de zes accounts in het Supabase-ontwikkelproject in en doorloop de scannertest in de [README](README.md). Geef apart akkoord voor fase 9, waarin de beveiligingsreview en end-to-end acceptatietest volgen.

@@ -4,7 +4,7 @@ Website voor de première van een Nederlandse studentendocumentaire over postnat
 
 Lokale map `ticket-website` · GitHub-repository `FejsalA/NaNegenMaanden`.
 
-**Status** · Stripe-testbetalingen geven per bezoeker een QR-ticket uit. Het team kan de verkoop, bestellingen, bezoekers en bevestigingsmails beheren via `/admin`. Zonder testconfiguratie blijft het publieke formulier een demo. De productiekaartverkoop is gesloten.
+**Status** · Stripe-testbetalingen geven per bezoeker een QR-ticket uit. Teamleden kunnen de tickets controleren via `/admin/scanner`. Het beheer toont verkoop, bezoekers, check-ins en bevestigingsmails. Zonder testconfiguratie blijft het publieke formulier een demo. De productiekaartverkoop is gesloten.
 
 ## Lokaal starten
 
@@ -29,6 +29,7 @@ Open [het ticketformulier](http://localhost:3000/tickets) en kies bijvoorbeeld d
 | `src/app/api/checkout/`, `src/app/api/webhooks/stripe/` | Stripe-test-Checkout, reserveringen, betaalstatus en afstemming met Stripe. |
 | `src/app/(public)/checkout/success/`, `src/lib/server/ticket-*.ts` | Bevestiging, afgeschermde PDF-download en verwerking van bevestigingsmails. |
 | `src/app/admin/`, `src/lib/server/admin-*.ts` | Uitnodigingsactivatie, login, toegangscontrole, dashboard, bestellingen, bezoekers, CSV en herverzending. |
+| `src/app/admin/scanner/`, `src/lib/server/check-in-db.ts` | QR-camera, handmatig opzoeken, servervalidatie en check-in. |
 | `public/` | Standaard SVG-bestanden. Officieel beeldmateriaal en huisstijlbestanden zijn nog niet aangeleverd. |
 | `package.json`, `package-lock.json` | Scripts en vastgelegde afhankelijkheden. Next.js 16.5.1, React 19.3.1, Tailwind CSS 4.3.3, TypeScript 5 en ESLint 10. |
 | `next.config.ts` | React Compiler aan, Tailwind via Turbopack, Cache Components niet ingeschakeld. |
@@ -44,7 +45,7 @@ npm exec -- tsc --noEmit --incremental false
 npm test
 ```
 
-De build genereert Next.js-typen. Start een geslaagde productiebuild lokaal met `npm start`. Gebruik op Windows `npm.cmd` als PowerShell het uitvoeren van `npm.ps1` blokkeert. De vier controles zijn in fase 7 uitgevoerd, met Node.js 22.15.0 en npm 10.9.2. Voor Supabase Auth en `npm test` is Node.js 22 of nieuwer nodig. De functionele testmatrix staat in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
+De build genereert Next.js-typen. Start een geslaagde productiebuild lokaal met `npm start`. Gebruik op Windows `npm.cmd` als PowerShell het uitvoeren van `npm.ps1` blokkeert. De vier controles zijn in fase 8 uitgevoerd, met Node.js 22.15.0 en npm 10.9.2. Voor Supabase Auth en `npm test` is Node.js 22 of nieuwer nodig. De functionele testmatrix staat in [IMPLEMENTATION_PLAN.md](IMPLEMENTATION_PLAN.md).
 
 ## Geplande omgevingsvariabelen
 
@@ -87,6 +88,7 @@ psql "$NANEGENMAANDEN_DEV_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/
 psql "$NANEGENMAANDEN_DEV_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/stripe_checkout.sql
 psql "$NANEGENMAANDEN_DEV_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/ticket_fulfillment.sql
 psql "$NANEGENMAANDEN_DEV_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/administration.sql
+psql "$NANEGENMAANDEN_DEV_DATABASE_URL" -X -v ON_ERROR_STOP=1 -f supabase/tests/check_in.sql
 ```
 
 De voorraad- en checkoutfuncties zijn alleen beschikbaar voor de serverrol. Houd `ticketing_private` buiten de door Supabase Data API geëxposeerde schema's. De database rekent met de evenementprijs. De checkout hergebruikt bij een retry het order-UUID en de Stripe-idempotentiesleutel. Voor een kosteloze test in de demo blijven deze diensten uitgeschakeld.
@@ -138,6 +140,13 @@ values ('VERVANG_DOOR_AUTH_USER_UUID', 'Naam teamlid', 'admin', true);
 ```
 
 Een beheersessie duurt maximaal één uur. Het systeem verifieert de Supabase-identiteit en de actieve beheersessie op elke beschermde aanvraag. Zoektermen staan tijdelijk in een HttpOnly-cookie in plaats van in de URL. CSV-bestanden volgen het ingestelde filter en behandelen potentieel uitvoerbare spreadsheetcellen als tekst. Het dashboard telt alleen betaalde orders mee voor omzet. In lijn met het huidige voorraadbeleid komen terugbetaalde plaatsen voorlopig niet opnieuw in verkoop. [Supabase-mailtemplates](https://supabase.com/docs/guides/auth/auth-email-templates) · [Supabase Auth SMTP](https://supabase.com/docs/guides/auth/auth-smtp)
+
+### Scanner en check-in
+
+- Een teamlid met rol `admin` of `check_in` kan via `/admin/scanner` een ticket scannen of opzoeken op bezoekersnaam of ticketnummer. Ingelogde teamleden met de rol `check_in` gaan rechtstreeks naar de scanner. Beheerders hebben daarnaast toegang tot het volledige bezoekersoverzicht en correcties.
+- Open de scanner op een telefoon via een geldige HTTPS-verbinding. Kies **Start camera** en geef cameratoegang. De scanner vraagt bij voorkeur om de achtercamera en controleert één QR-code per scanronde. Kies **Volgende scan** voor het volgende ticket. Bij verbindingsverlies is validatie geblokkeerd totdat de server weer bereikbaar is. [MDN over cameratoegang](https://developer.mozilla.org/en-US/docs/Web/API/MediaDevices/getUserMedia)
+- Bij een foutieve check-in kiest een beheerder op `/admin/tickets` **Corrigeren**, vult een reden in, vinkt de bevestiging aan en kiest **Bevestig correctie**. De database bewaart de eerdere check-intijd en uitvoerder in het auditlog. Een verouderd formulier kan een nieuwere check-in niet ongedaan maken.
+- Test vóór de première met een betaalde testorder op iPhone en Android. Controleer camera toestaan en weigeren, een geldige en dubbele scan, twee telefoons op dezelfde code, een QR-code van buiten het evenement, handmatig opzoeken, correctie, en verlies en herstel van de verbinding.
 
 ### Vercel
 

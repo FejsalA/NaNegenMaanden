@@ -2,11 +2,11 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import { cookies } from "next/headers";
 import QRCode from "qrcode";
-import { premiere, premiereDate, premiereTime } from "@/lib/premiere";
+import { premiere, premiereDate, premiereTime, ticketNumber } from "@/lib/premiere";
 import { checkoutAttemptPattern } from "@/lib/checkout";
 import { readOrder, type CheckoutOrder } from "@/lib/server/checkout-db";
 import { statusCookieName, stripeCheckoutConfig, validStatusCookie } from "@/lib/server/stripe-checkout";
-import { bundleTickets, readTicketBundle, ticketEventDetails, ticketNumber } from "@/lib/server/tickets";
+import { bundleTickets, readTicketBundle, ticketEventDetails } from "@/lib/server/tickets";
 import StatusRefresh from "./status-refresh";
 
 export const metadata: Metadata = { title: "Testbetaalstatus" };

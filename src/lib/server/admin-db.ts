@@ -50,7 +50,8 @@ const dateFormat = new Intl.DateTimeFormat("nl-NL", {
 });
 
 export function adminDate(value: string | null) {
-  return value ? dateFormat.format(new Date(value)) : "–";
+  const timestamp = value ? Date.parse(value) : NaN;
+  return Number.isFinite(timestamp) ? dateFormat.format(timestamp) : "–";
 }
 
 const eventScope = { p_event_slug: premiere.slug };

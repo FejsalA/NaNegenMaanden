@@ -209,3 +209,159 @@
   display: block;
   color: var(--muted);
 }
+
+.scanner-layout {
+  display: grid;
+  gap: 1.15rem;
+}
+
+.scanner-panel {
+  align-self: start;
+  min-width: 0;
+  border: 1px solid var(--rule);
+  padding: clamp(0.9rem, 3vw, 1.4rem);
+}
+
+.scanner-panel h2 {
+  margin-bottom: 0.8rem;
+}
+
+.scanner-preview {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: var(--paper);
+  background: var(--dark);
+  border-radius: 0.25rem;
+  padding: 1rem;
+  min-height: 7rem;
+}
+
+.scanner-preview[data-active="true"] {
+  aspect-ratio: 4 / 3;
+}
+
+.scanner-preview video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: inherit;
+}
+
+.scanner-preview[data-active="false"] video {
+  visibility: hidden;
+}
+
+.scanner-target {
+  width: min(57%, 15rem);
+  aspect-ratio: 1;
+  border: 3px solid #fff9f3;
+  border-radius: 0.75rem;
+  z-index: 1;
+}
+
+.scanner-actions,
+.scanner-match {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.65rem 0.9rem;
+}
+
+.scanner-actions {
+  margin-top: 0.85rem;
+}
+
+.scanner-match {
+  align-items: center;
+  justify-content: space-between;
+}
+
+.scanner-search .booking-field {
+  flex: 1 1 13rem;
+}
+
+.scanner-feedback:empty {
+  display: none;
+}
+
+.scanner-feedback a {
+  text-decoration: underline;
+}
+
+.scan-result {
+  border: 1px solid currentColor;
+  border-left-width: 0.35rem;
+  padding: 0.85rem 1rem;
+}
+
+.scan-result[data-result="accepted"] {
+  background: #e4f2e7;
+  color: #184528;
+}
+
+.scan-result[data-result="duplicate"] {
+  background: #fbecd7;
+  color: #76370f;
+}
+
+.scan-result[data-result="invalid"] {
+  background: #fae5e3;
+  color: #831e33;
+}
+
+.scanner-layout button:disabled {
+  cursor: default;
+  opacity: 0.65;
+}
+
+.check-in-correction {
+  min-width: 10.5rem;
+}
+
+.check-in-correction summary {
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+.check-in-correction form {
+  display: grid;
+  gap: 0.55rem;
+  padding-top: 0.5rem;
+}
+
+.check-in-correction textarea {
+  display: block;
+  width: 100%;
+  background: #fffaf5;
+  border: 1px solid #9a8179;
+  padding: 0.35rem;
+}
+
+.check-in-confirm {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+@media (min-width: 48rem) {
+  .scanner-layout {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-areas: "camera lookup" "feedback lookup";
+    grid-template-rows: auto 1fr;
+  }
+
+  .scanner-panel:first-child {
+    grid-area: camera;
+  }
+
+  .scanner-feedback {
+    grid-area: feedback;
+  }
+
+  .scanner-panel:last-child {
+    grid-area: lookup;
+  }
+}

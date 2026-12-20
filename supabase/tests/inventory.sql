@@ -1,4 +1,4 @@
--- Run as the database owner on a development database with both migrations.
+-- Run as the database owner on an isolated development database with all migrations.
 -- Fixtures and changes are rolled back.
 begin;
 set local plpgsql.check_asserts = on;
@@ -26,8 +26,16 @@ begin
   end loop;
 
   foreach api_role in array array['anon', 'authenticated'] loop
-    assert not has_function_privilege(api_role, reserve_signature, 'EXECUTE');
-    assert not has_function_privilege(api_role, 'public.ticket_availability(text)', 'EXECUTE');
+    assert not exists (
+      select 1
+      from pg_proc p
+      where p.pronamespace = 'public'::regnamespace
+        and has_function_privilege(api_role, p.oid, 'EXECUTE')
+        and not exists (
+          select 1 from pg_depend d
+          where d.classid = 'pg_proc'::regclass and d.objid = p.oid and d.deptype = 'e'
+        )
+    ), format('A public application function granted EXECUTE to %s', api_role);
     assert not has_schema_privilege(api_role, 'ticketing_private', 'USAGE');
   end loop;
   assert has_function_privilege('service_role', reserve_signature, 'EXECUTE');

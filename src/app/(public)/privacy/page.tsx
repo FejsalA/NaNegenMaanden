@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { contact, organizer, policiesReady, retention } from "@/lib/server/sales";
 
 export const metadata: Metadata = {
   title: "Privacyverklaring",
@@ -11,11 +12,11 @@ export default function PrivacyPage() {
     <main className="site-width legal-page" id="inhoud" tabIndex={-1}>
       <Link className="back-link" href="/">← Naar de homepage</Link>
       <h1>Privacyverklaring</h1>
-      <p className="legal-note">Concept. De definitieve verklaring wordt vóór de start van de ticketverkoop gepubliceerd.</p>
+      {!policiesReady && <p className="legal-note">Concept. De definitieve verklaring wordt vóór de start van de ticketverkoop gepubliceerd.</p>}
       <section>
         <h2>Gegevens voor je bestelling</h2>
         <p>
-          Zodra de verkoop opent, vragen we de naam en het e-mailadres van de
+          Bij een bestelling vragen we de naam en het e-mailadres van de
           koper en de namen van de bezoekers. Die gegevens zijn nodig om
           bestellingen te verwerken, tickets te versturen en de toegang te
           controleren. We vragen niet naar je gezondheid.
@@ -26,16 +27,16 @@ export default function PrivacyPage() {
         <p>
           Stripe verwerkt de betaling. De website slaat geen betaalkaartgegevens
           op. We gebruiken Resend om de bevestiging met je ticketgegevens te
-          versturen.
+          versturen. Vercel host de website en Supabase bewaart de bestelling en de toegangsregistratie.
         </p>
       </section>
       <section>
         <h2>Bewaartermijnen en contact</h2>
-        <p>
-          De definitieve verklaring vermeldt wie verantwoordelijk is voor de
-          gegevens, hoelang gegevens worden bewaard en waar je terechtkunt met
-          vragen of verzoeken over je gegevens.
-        </p>
+        {policiesReady ? <>
+          <p>{retention}</p>
+          <p>{organizer} is verantwoordelijk voor je gegevens. Voor inzage, correctie, verwijdering
+            of andere vragen kun je mailen naar <a href={`mailto:${contact}`}>{contact}</a>.</p>
+        </> : <p>De bewaartermijnen en contactgegevens volgen vóór de verkoop.</p>}
       </section>
     </main>
   );

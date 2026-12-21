@@ -1,5 +1,7 @@
 import "server-only";
 import { premiere } from "@/lib/premiere";
+import { cache } from "react";
+import { production } from "./sales";
 
 export type PaymentStatus = "pending" | "processing" | "paid" | "failed" | "expired" | "cancelled" | "refunded";
 
@@ -29,7 +31,19 @@ export function databaseConfigured() {
   return Boolean(process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.SUPABASE_SECRET_KEY);
 }
 
+const verifyProductionEvent = cache(async () => {
+  const [event] = await requestData<{ stripe_live: boolean }[]>(
+    `events?select=stripe_live&slug=eq.${premiere.slug}`,
+  );
+  if (!event?.stripe_live) throw new CheckoutDatabaseError("wrong_stripe_environment");
+});
+
 async function databaseRequest<T>(path: string, parameters?: Record<string, unknown>): Promise<T> {
+  if (production) await verifyProductionEvent();
+  return requestData<T>(path, parameters);
+}
+
+async function requestData<T>(path: string, parameters?: Record<string, unknown>): Promise<T> {
   const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
   const key = process.env.SUPABASE_SECRET_KEY;
   if (!url || !key) throw new CheckoutDatabaseError("database_unconfigured");

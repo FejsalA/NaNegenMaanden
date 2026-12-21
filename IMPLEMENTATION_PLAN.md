@@ -110,6 +110,14 @@ Voer na relevante implementatiewijzigingen ESLint, TypeScript, de productiebuild
 - [ ] Testmatrix afgerond. Verkoopsluiting en beleid voor eventuele terugbetalingen en herverkoop bevestigd.
 - [ ] Expliciet akkoord voor deployment en livebetalingen verkregen. Verkoop pas daarna geopend.
 
-## Overdracht na fase 8
+## Fase 9 en 10 · Productievoorbereiding
 
-Richt de zes accounts in het Supabase-ontwikkelproject in en doorloop de scannertest in de [README](README.md). Geef apart akkoord voor fase 9, waarin de beveiligingsreview en end-to-end acceptatietest volgen.
+De beheerlogin, een Stripe-testbetaling en Resend zijn door de organisator getest. De lokale productiebuild, TypeScript, ESLint, 17 Node-tests bij herhaling en alle zes SQL-suites op een tijdelijke PGlite-database zijn geslaagd. De test voor livebetalingen gebruikt gesimuleerde sessies. Een eerste Node-run had één fout die bij herhaling niet terugkwam.
+
+De organisator heeft publicatie en echte betalingen aangevraagd. De website ondersteunt nu aparte Stripe-omgevingen met controle van sleutel, webhook, sessie en evenement. De nieuwe migratie staat lokaal klaar. De bestaande testdatabase bevat een betaalde testorder. Gebruik voor productie een leeg project, eigen geheimen en een eigen beheeraccount. De installatievolgorde staat in de README.
+
+De website is via de Vercel CLI gepubliceerd op https://nanegenmaanden.vercel.app in het Pro-team NaNegenMaanden. De homepage, ticketpagina met gesloten verkoop, privacy, voorwaarden en login gaven HTTP 200. Beheer en scanner verwezen zonder sessie naar de login. De automatische GitHub-koppeling is niet gelukt.
+
+Het aparte project NaNegenMaanden-Productie is gekoppeld aan Vercel Production. Alle zeven migraties zijn toegepast. Supabase Auth gebruikt de Vercel-URL en openbare registratie staat uit. De dashboardfunctie rapporteert 56 beschikbare tickets, nul verkocht en € 0 omzet. Het evenement accepteert alleen livesessies en de verkoop is gesloten. Supabase Free vereist eigen SMTP voor het aangepaste uitnodigingssjabloon.
+
+Openstaand zijn de activatie en controle van de beheerders, definitieve publieksinformatie, geverifieerde mailafzender, Stripe-livesleutel en live-webhook en praktijkcontrole van bestelling tot entree. Controleer ook de planning voor afstemming en mailherstel.

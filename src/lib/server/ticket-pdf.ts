@@ -1,4 +1,5 @@
 import "server-only";
+import { production } from "./sales";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import fontkit from "@pdf-lib/fontkit";
@@ -81,7 +82,7 @@ export async function createTicketPdf(bundle: TicketBundle) {
   for (const ticket of tickets) {
     const page = pdf.addPage([595.28, 841.89]);
     page.drawRectangle({ x: 0, y: 635, width: 596, height: 207, color: wine });
-    page.drawText("DOCUMENTAIREPREMIÈRE  /  TESTTICKET", { x: 56, y: 772, font: dejavu, size: 12, color: rose });
+    page.drawText(production ? "DOCUMENTAIREPREMIÈRE  /  TICKET" : "DOCUMENTAIREPREMIÈRE  /  TESTTICKET", { x: 56, y: 772, font: dejavu, size: 12, color: rose });
     page.drawText(premiere.title, { x: 54, y: 709, font: titleFont, size: 48, color: paper });
     page.drawText(ticketNumber(ticket.ticket_number), { x: 56, y: 665, font: dejavu, size: 16, color: rose });
 

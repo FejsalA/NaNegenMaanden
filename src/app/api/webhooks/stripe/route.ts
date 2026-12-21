@@ -22,7 +22,7 @@ export async function POST(request: Request) {
     return new Response(null, { status: 400 });
   }
   if (!event || typeof event.type !== "string") return new Response(null, { status: 400 });
-  if (event.livemode || !checkoutEventTypes.has(event.type)) return new Response(null, { status: 204 });
+  if (event.livemode !== config.live || !checkoutEventTypes.has(event.type)) return new Response(null, { status: 204 });
 
   const snapshot = event.data?.object as Stripe.Checkout.Session | undefined;
   if (snapshot?.object !== "checkout.session" || typeof snapshot.id !== "string") {

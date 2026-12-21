@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { contact, organizer, policiesReady } from "@/lib/server/sales";
 import { premiere, premiereDate, premiereTime, ticketPrice } from "@/lib/premiere";
 
 export const metadata: Metadata = {
@@ -12,7 +13,7 @@ export default function TermsPage() {
     <main className="site-width legal-page" id="inhoud" tabIndex={-1}>
       <Link className="back-link" href="/">← Naar de homepage</Link>
       <h1>Ticketvoorwaarden</h1>
-      <p className="legal-note">Concept. De definitieve voorwaarden worden vóór de start van de ticketverkoop gepubliceerd.</p>
+      {!policiesReady && <p className="legal-note">Concept. De definitieve voorwaarden worden vóór de start van de ticketverkoop gepubliceerd.</p>}
       <section>
         <h2>Première en prijs</h2>
         <p>
@@ -34,9 +35,9 @@ export default function TermsPage() {
         <p>
           Het team biedt geen vrijwillige annulering of terugbetaling op verzoek
           van de koper. Je wettelijke rechten blijven gelden, ook bij annulering
-          of een wezenlijke wijziging van de première. De definitieve voorwaarden
-          vermelden wie het evenement organiseert en hoe je contact opneemt.
+          of een wezenlijke wijziging van de première.
         </p>
+        {policiesReady && <p>Organisator: {organizer}. Voor vragen kun je mailen naar <a href={`mailto:${contact}`}>{contact}</a>.</p>}
       </section>
     </main>
   );

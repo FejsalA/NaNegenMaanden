@@ -4,7 +4,7 @@ import { ticketingView } from "@/lib/server/stripe-checkout";
 import TicketForm from "./ticket-form";
 
 export const metadata: Metadata = {
-  title: "Tickets · Testomgeving",
+  title: "Tickets",
   robots: { index: false, follow: true },
 };
 
@@ -12,7 +12,7 @@ export const dynamic = "force-dynamic";
 
 export default async function TicketsPage() {
   const view = await ticketingView();
-  const availability = view.mode === "test" ? view.availability : null;
+  const availability = "availability" in view ? view.availability : null;
   const demo = view.mode === "demo";
   const inventory = demo ? premiere.capacity : availability?.available_tickets ?? 0;
   const price = availability?.unit_price_cents ?? premiere.ticketPriceCents;
@@ -21,25 +21,25 @@ export default async function TicketsPage() {
   return (
     <main className="site-width booking-page" id="inhoud" tabIndex={-1}>
       <header className="booking-heading">
-        <p className="eyebrow">Testomgeving</p>
+        {(demo || view.mode === "test") && <p className="eyebrow">Testomgeving</p>}
         <h1>Tickets voor de première</h1>
         <p>
           <time className="capitalize" dateTime={premiere.startsAt}>{premiereDate}</time>
           {" · "}{premiereTime}{" · "}{premiere.venue}, {premiere.room}
         </p>
       </header>
-      <p className="booking-note">
+      {(demo || view.mode === "test") && <p className="booking-note">
         {demo ? (
           <><strong>{salesStatus}.</strong> Gebruik verzonnen namen en een testadres. Je invoer blijft in het demoformulier.</>
         ) : (
           <><strong>Stripe-testmodus.</strong> Gebruik verzonnen namen en een testadres. Je betaalt met testgegevens.</>
         )}
-      </p>
+      </p>}
       <p className="booking-stock">
         {formatTicketAmount(price)} per persoon
-        {canBook && <> · {inventory} {inventory === 1 ? "ticket" : "tickets"} beschikbaar in de testvoorraad</>}
+        {canBook && <> · {inventory} {inventory === 1 ? "ticket" : "tickets"} beschikbaar{view.mode !== "live" && " in de testvoorraad"}</>}
       </p>
-      {canBook ? <TicketForm testInventory={inventory} unitPriceCents={price} demo={demo} /> : (
+      {canBook ? <TicketForm inventory={inventory} live={view.mode === "live"} unitPriceCents={price} demo={demo} /> : (
         <p className="booking-note">
           {view.mode === "unavailable" ? "De ticketvoorraad is tijdelijk niet beschikbaar." :
             availability?.sold_out ? "Uitverkocht" :

@@ -1,4 +1,5 @@
 import "server-only";
+import { contact, production } from "./sales";
 import { formatTicketAmount, premiere, ticketNumber } from "@/lib/premiere";
 import { decryptTicketEmail, encryptTicketEmail } from "@/lib/ticket-token";
 import { checkoutRpc } from "./checkout-db";
@@ -17,15 +18,17 @@ async function buildEmail(bundle: TicketBundle, sender: string) {
   const list = bundle.tickets.map((ticket) => `- ${ticket.name} (${ticketNumber(ticket.ticket_number)})`).join("\n");
   return JSON.stringify({
     from: sender,
+    reply_to: production ? contact : undefined,
     to: [bundle.purchaser_email],
-    subject: `Jouw tickets voor ${premiere.title} (test)`,
+    subject: `Jouw tickets voor ${premiere.title}${production ? "" : " (test)"}`,
     text: [
       `Beste ${bundle.purchaser_name},`,
-      `Je testbetaling voor bestelling ${bundle.order_number} is bevestigd. Je bestelde ${bundle.quantity} ${bundle.quantity === 1 ? "ticket" : "tickets"} voor ${premiere.title}.`,
-      `Totaal betaald in testmodus: ${formatTicketAmount(bundle.total_amount_cents)}.`,
+      `Je ${production ? "betaling" : "testbetaling"} voor bestelling ${bundle.order_number} is bevestigd. Je bestelde ${bundle.quantity} ${bundle.quantity === 1 ? "ticket" : "tickets"} voor ${premiere.title}.`,
+      `Totaal betaald${production ? "" : " in testmodus"}: ${formatTicketAmount(bundle.total_amount_cents)}.`,
       list,
       `${details.date}, ${details.time}\n${details.place}`,
-      "De PDF in de bijlage bevat een QR-code per bezoeker. Bij de première laat iedere bezoeker de eigen QR-code zien bij de ingang. Dit zijn testtickets.",
+      "De PDF in de bijlage bevat een QR-code per bezoeker. Bij de première laat iedere bezoeker de eigen QR-code zien bij de ingang.",
+      ...(production ? [] : ["Dit zijn testtickets."]),
     ].join("\n\n"),
     attachments: [{
       filename: `NaNegenMaanden-${bundle.order_number}.pdf`,

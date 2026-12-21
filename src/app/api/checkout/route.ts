@@ -1,3 +1,4 @@
+import { checkoutEnabled } from "@/lib/server/sales";
 import { isIP } from "node:net";
 import { after, NextResponse } from "next/server";
 import Stripe from "stripe";
@@ -21,7 +22,7 @@ import {
 } from "@/lib/server/stripe-checkout";
 
 const maxBodyBytes = 24 * 1024;
-const policyVersions = { terms: "2026-12-08-test", privacy: "2026-12-08-test" };
+
 
 function failure(reason: string, status: number) {
   return NextResponse.json({ error: reason }, { status, headers: { "Cache-Control": "no-store" } });
@@ -29,7 +30,7 @@ function failure(reason: string, status: number) {
 
 export async function POST(request: Request) {
   const config = stripeCheckoutConfig();
-  if (!config || !ticketFulfillmentConfigured() || process.env.STRIPE_TEST_CHECKOUT_ENABLED !== "true") {
+  if (!config || !ticketFulfillmentConfigured() || !checkoutEnabled()) {
     return failure("checkout_unavailable", 503);
   }
   if (request.headers.get("origin") !== config.origin) return failure("invalid_origin", 403);
@@ -50,6 +51,7 @@ export async function POST(request: Request) {
       return response;
     }
 
+    const policyVersion = config.live ? "v1-live" : "2026-12-08-test";
     await checkoutRpc("reserve_tickets", {
       p_event_slug: premiere.slug,
       p_order_id: input.attemptId,
@@ -57,8 +59,8 @@ export async function POST(request: Request) {
       p_purchaser_name: input.purchaserName,
       p_purchaser_email: input.email,
       p_attendee_names: input.attendees,
-      p_terms_version: policyVersions.terms,
-      p_privacy_version: policyVersions.privacy,
+      p_terms_version: policyVersion,
+      p_privacy_version: policyVersion,
     });
     const order = await readOrder(input.attemptId);
     if (!order) throw new Error("reservation_missing");

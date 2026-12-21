@@ -22,19 +22,20 @@ function premiereQuestions(ticketPrice: string) {
   },
   {
     question: "Heb ik een account nodig om tickets te bestellen?",
-    answer: "Zodra de verkoop opent, kun je tickets bestellen zonder account.",
+    answer: "Je kunt tickets bestellen zonder account.",
   },
   ];
 }
 
 export default async function Home() {
   const view = await ticketingView();
-  const availability = view.mode === "test" ? view.availability : null;
+  const availability = "availability" in view ? view.availability : null;
   const ticketPrice = formatTicketAmount(availability?.unit_price_cents ?? premiere.ticketPriceCents);
   const status = view.mode === "unavailable" ? "Ticketvoorraad tijdelijk niet beschikbaar" :
     availability?.sold_out ? "Uitverkocht" :
     !availability?.sales_open ? salesStatus :
     availability.available_tickets === 0 ? "Alle resterende tickets zijn tijdelijk gereserveerd" :
+    view.mode === "live" ? `Nog ${availability.available_tickets} beschikbaar` :
     `Beschikbaar in testmodus: ${availability.available_tickets}`;
 
   return (
@@ -58,7 +59,7 @@ export default async function Home() {
               <span />
               <span />
             </div>
-            <figcaption>Tijdelijke aanduiding voor de filmposter</figcaption>
+            <figcaption>NaNegenMaanden · Documentairepremière</figcaption>
           </figure>
         </div>
       </section>
@@ -112,7 +113,7 @@ export default async function Home() {
             <p className="sale-status">{status}</p>
             <p className="ticket-details">Voor de première zijn maximaal {premiere.capacity} tickets.</p>
             <Link className="ticket-demo-link" href="/tickets">
-              {view.mode === "demo" ? "Probeer het testformulier" : "Bekijk testtickets"} <span aria-hidden="true">↗</span>
+              {view.mode === "demo" ? "Probeer het testformulier" : view.mode === "test" ? "Bekijk testtickets" : "Bekijk tickets"} <span aria-hidden="true">↗</span>
             </Link>
           </div>
         </div>

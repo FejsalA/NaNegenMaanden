@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { production } from "@/lib/server/sales";
 import Image from "next/image";
 import { cookies } from "next/headers";
 import QRCode from "qrcode";
@@ -9,11 +10,11 @@ import { statusCookieName, stripeCheckoutConfig, validStatusCookie } from "@/lib
 import { bundleTickets, readTicketBundle, ticketEventDetails } from "@/lib/server/tickets";
 import StatusRefresh from "./status-refresh";
 
-export const metadata: Metadata = { title: "Testbetaalstatus" };
+export const metadata: Metadata = { title: "Betaalstatus" };
 
 export default async function CheckoutSuccessPage({ searchParams }: PageProps<"/checkout/success">) {
   const { order: orderId } = await searchParams;
-  const demo = orderId === undefined && process.env.STRIPE_TEST_CHECKOUT_ENABLED !== "true";
+  const demo = !production && orderId === undefined && process.env.STRIPE_TEST_CHECKOUT_ENABLED !== "true";
   let order: CheckoutOrder | undefined;
   let checkFailed = false;
   let emailStatus: string | null = null;
@@ -45,8 +46,8 @@ export default async function CheckoutSuccessPage({ searchParams }: PageProps<"/
   const waiting = order?.payment_status === "pending" || order?.payment_status === "processing";
   const paid = order?.payment_status === "paid";
   const title = demo || waiting ? "Betaling in verwerking" :
-    paid ? "Testbetaling bevestigd" :
-    order?.payment_status === "refunded" ? "Testbetaling terugbetaald" :
+    paid ? (production ? "Betaling bevestigd" : "Testbetaling bevestigd") :
+    order?.payment_status === "refunded" ? "Betaling terugbetaald" :
     order ? "Betaling niet afgerond" : "Betaalstatus niet beschikbaar";
 
   return (
@@ -54,17 +55,17 @@ export default async function CheckoutSuccessPage({ searchParams }: PageProps<"/
       <h1>{title}</h1>
       <p className="booking-note" aria-live="polite">
         {demo ? "Voorbeeld van de wachtstatus. In deze test is geen betaling gestart." :
-          order?.payment_status === "paid" ? `Stripe heeft de testbetaling voor bestelling ${order.order_number} bevestigd.` :
+          order?.payment_status === "paid" ? `Stripe heeft de betaling voor bestelling ${order.order_number} bevestigd.` :
           waiting ? "We wachten op bevestiging door Stripe." :
           order ? "Deze bestelling is niet langer betaalbaar." :
           checkFailed ? "We kunnen de status tijdelijk niet ophalen." :
-          "Open de statuspagina in dezelfde browser waarin je de testbetaling bent gestart."}
+          "Open de statuspagina in dezelfde browser waarin je de betaling bent gestart."}
       </p>
       {(waiting || checkFailed || (paid && issued.length === 0)) && <StatusRefresh />}
       {paid && issued.length > 0 && (
         <section>
           <h2>Jouw tickets</h2>
-          <p>Download de testtickets of print ze vanuit de PDF.</p>
+          <p>Download de tickets of print ze vanuit de PDF.</p>
           <p>
             {emailStatus === "failed" ? "De bevestigingsmail kon niet worden verzonden." :
               emailStatus === "sent" || emailStatus === "delivered" ? "Dezelfde tickets zijn per e-mail verstuurd." :

@@ -1,4 +1,5 @@
 import "server-only";
+import { checkoutEnabled, production } from "./sales";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import Stripe from "stripe";
 import { checkoutAttemptPattern, stripeCheckoutState } from "@/lib/checkout";
@@ -20,14 +21,15 @@ export function stripeCheckoutConfig() {
   const statusSecret = process.env.CHECKOUT_STATUS_SECRET;
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL;
 
-  if (!databaseConfigured() || !stripeKey || !/^(sk|rk)_test_/.test(stripeKey) ||
+  if (!databaseConfigured() || !stripeKey || !(production ? /^(sk|rk)_live_/ : /^(sk|rk)_test_/).test(stripeKey) ||
       !webhookSecret?.startsWith("whsec_") || !statusSecret || statusSecret.length < 32 || !siteUrl) return null;
 
   try {
     const url = new URL(siteUrl);
+    if (production && (url.protocol !== "https:" || process.env.VERCEL_ENV === "preview")) return null;
     if (url.protocol !== "https:" &&
       !(url.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname))) return null;
-    return { stripeKey, webhookSecret, statusSecret, origin: url.origin, secureCookie: url.protocol === "https:" };
+    return { live: production, stripeKey, webhookSecret, statusSecret, origin: url.origin, secureCookie: url.protocol === "https:" };
   } catch {
     return null;
   }
@@ -40,11 +42,11 @@ export function createStripe(config: StripeCheckoutConfig) {
 }
 
 export async function ticketingView() {
-  if (process.env.STRIPE_TEST_CHECKOUT_ENABLED !== "true") return { mode: "demo" } as const;
+  if (!checkoutEnabled()) return production ? { mode: "closed" } as const : { mode: "demo" } as const;
   if (!stripeCheckoutConfig() || !ticketFulfillmentConfigured()) return { mode: "unavailable" } as const;
   try {
     const availability = await readAvailability();
-    if (availability) return { mode: "test", availability } as const;
+    if (availability) return { mode: production ? "live" : "test", availability } as const;
   } catch {
     console.error("checkout_availability_unavailable");
   }
@@ -94,7 +96,7 @@ export type SessionEvent = { id: string; type: string };
 export function syncStripeSession(session: Stripe.Checkout.Session, event?: SessionEvent) {
   const orderId = checkoutOrderId(session);
   const item = session.line_items?.data[0];
-  if (!orderId || session.client_reference_id !== orderId || session.livemode || session.mode !== "payment" ||
+  if (!orderId || session.client_reference_id !== orderId || session.livemode !== production || session.mode !== "payment" ||
       session.line_items?.has_more || session.line_items?.data.length !== 1 || !item?.price ||
       item.price.currency !== session.currency || item.currency !== session.currency || item.amount_total !== session.amount_total) {
     throw new Error("unexpected_checkout_session");

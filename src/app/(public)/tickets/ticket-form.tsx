@@ -41,13 +41,15 @@ function TextField({ id, label, value, onChange, error, type = "text" }: TextFie
 }
 
 export default function TicketForm({
-  testInventory,
+  inventory,
   unitPriceCents,
   demo,
+  live,
 }: {
-  testInventory: number;
+  inventory: number;
   unitPriceCents: number;
   demo: boolean;
+  live: boolean;
 }) {
   const router = useRouter();
   const [draft, setDraft] = useState<TicketDraft>({
@@ -70,7 +72,7 @@ export default function TicketForm({
   const reviewHeading = useRef<HTMLHeadingElement>(null);
   const errorSummary = useRef<HTMLParagraphElement>(null);
   const reviewError = useRef<HTMLParagraphElement>(null);
-  const { errors, attendeeErrors, order } = validateTicketDraft(draft, testInventory);
+  const { errors, attendeeErrors, order } = validateTicketDraft(draft, inventory);
   const total = formatTicketAmount(draft.quantity * unitPriceCents);
 
   function reviewOrder(event: FormEvent<HTMLFormElement>) {
@@ -158,7 +160,7 @@ export default function TicketForm({
             </dd>
           </div>
           <div><dt>Aantal tickets</dt><dd>{order.quantity}</dd></div>
-          <div><dt>Testtotaal</dt><dd><strong>{total}</strong></dd></div>
+          <div><dt>{live ? "Totaal" : "Testtotaal"}</dt><dd><strong>{total}</strong></dd></div>
         </dl>
         {checkoutAttempted && (!termsAccepted || !privacyRead) && (
           <p ref={reviewError} tabIndex={-1} className="field-error" id="booking-agreements-error">
@@ -177,7 +179,7 @@ export default function TicketForm({
               aria-describedby={checkoutAttempted && !termsAccepted ? "booking-agreements-error" : undefined}
             />
             <div>
-              <label htmlFor="ticket-terms">Ik ga akkoord met de ticketvoorwaarden voor deze test.</label>
+              <label htmlFor="ticket-terms">Ik ga akkoord met de ticketvoorwaarden{!live && " voor deze test"}.</label>
               {" "}<Link href="/voorwaarden" target="_blank">Lees de voorwaarden (nieuw tabblad)</Link>
             </div>
           </div>
@@ -192,7 +194,7 @@ export default function TicketForm({
               aria-describedby={checkoutAttempted && !privacyRead ? "booking-agreements-error" : undefined}
             />
             <div>
-              <label htmlFor="ticket-privacy">Ik heb het concept van de privacyverklaring gelezen.</label>
+              <label htmlFor="ticket-privacy">Ik heb de privacyverklaring gelezen.</label>
               {" "}<Link href="/privacy" target="_blank">Lees de privacyverklaring (nieuw tabblad)</Link>
             </div>
           </div>
@@ -200,7 +202,7 @@ export default function TicketForm({
         {checkoutError && <p className="field-error" role="alert">{checkoutError}</p>}
         <div className="booking-actions">
           <button type="submit" className="booking-button" disabled={sending}>
-            {demo ? "Bekijk testbetaalstatus" : sending ? "Stripe wordt geopend…" : "Naar Stripe-testbetaling"}
+            {demo ? "Bekijk testbetaalstatus" : sending ? "Stripe wordt geopend…" : live ? "Naar betaling" : "Naar Stripe-testbetaling"}
           </button>
           <button
             type="button"
@@ -224,7 +226,7 @@ export default function TicketForm({
   return (
     <form className="booking-panel" onSubmit={reviewOrder} noValidate>
       <h2 tabIndex={-1} ref={formHeading}>Je ticketgegevens</h2>
-      <noscript><p>Schakel JavaScript in om het testformulier te gebruiken.</p></noscript>
+      <noscript><p>Schakel JavaScript in om het formulier te gebruiken.</p></noscript>
       {submitted && !order && (
         <p ref={errorSummary} tabIndex={-1} className="field-error">
           Controleer de gemarkeerde velden.
@@ -246,7 +248,7 @@ export default function TicketForm({
             });
           }}
         >
-          {Array.from({ length: testInventory }, (_, index) => index + 1).map((quantity) => (
+          {Array.from({ length: inventory }, (_, index) => index + 1).map((quantity) => (
             <option value={quantity} key={quantity}>{quantity}</option>
           ))}
         </select>
@@ -296,7 +298,7 @@ export default function TicketForm({
         ))}
       </fieldset>
       <div className="booking-actions booking-total">
-        <p aria-live="polite">Testtotaal <strong>{total}</strong></p>
+        <p aria-live="polite">{live ? "Totaal" : "Testtotaal"} <strong>{total}</strong></p>
         <button type="submit" className="booking-button">Controleer bestelling</button>
       </div>
     </form>

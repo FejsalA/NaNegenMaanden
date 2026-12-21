@@ -4,7 +4,7 @@ import { randomUUID } from "node:crypto";
 import { notFound } from "next/navigation";
 import { requireAdmin } from "./admin-auth";
 import { checkoutRpc } from "./checkout-db";
-import { premiere } from "@/lib/premiere";
+import { arrivalMessage, premiere } from "@/lib/premiere";
 import { testKey, sandboxState } from "@/lib/sandbox";
 import { fulfillmentHashes } from "./tickets";
 import { createTicketPdf } from "./ticket-pdf";
@@ -77,7 +77,7 @@ export async function processSandbox(id: string | null) {
       headers: { Authorization: "Bearer " + key, "Content-Type": "application/json",
         "Idempotency-Key": "nnm-sandbox-" + run.id },
       body: JSON.stringify({ from: sender, to: [run.recipient], subject: "TEST • NaNegenMaanden",
-        text: "De testbetaling is gelukt. Er is niets afgeschreven. Het testticket geeft geen toegang tot de première.",
+        text: "De testbetaling is gelukt. Er is niets afgeschreven. Het testticket geeft geen toegang tot de première.\n\n" + arrivalMessage,
         attachments: [{ filename: "NaNegenMaanden-TEST.pdf", content: Buffer.from(pdf).toString("base64") }] }),
     });
     if (!result.ok || !(await result.json()).id) throw new Error("test_email_failed");

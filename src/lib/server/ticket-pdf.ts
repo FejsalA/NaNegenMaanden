@@ -5,7 +5,7 @@ import { join } from "node:path";
 import fontkit from "@pdf-lib/fontkit";
 import { PDFDocument, rgb, StandardFonts, type PDFFont, type PDFPage } from "pdf-lib";
 import QRCode from "qrcode";
-import { formatTicketAmount, premiere, ticketNumber } from "@/lib/premiere";
+import { arrivalMessage, formatTicketAmount, premiere, ticketNumber } from "@/lib/premiere";
 import { bundleTickets, ticketEventDetails, type TicketBundle } from "./tickets";
 
 const ink = rgb(0.16, 0.11, 0.12);
@@ -111,6 +111,7 @@ export async function createTicketPdf(bundle: TicketBundle, sandbox = false) {
     page.drawText(details.date, { x: 56, y: 248, font: titleFont, size: 25, color: ink });
     page.drawText(details.time, { x: 56, y: 221, font: dejavu, size: 13, color: ink });
     page.drawText(details.place, { x: 56, y: 196, font: dejavu, size: 13, color: ink });
+    page.drawText(arrivalMessage, { x: 56, y: 153, font: dejavu, size: 13, color: wine, lineHeight: 20, maxWidth: 483 });
   }
 
   return pdf.save();

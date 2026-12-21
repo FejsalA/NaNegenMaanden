@@ -1,6 +1,6 @@
 import "server-only";
 import { contact, production } from "./sales";
-import { formatTicketAmount, premiere, ticketNumber } from "@/lib/premiere";
+import { arrivalMessage, formatTicketAmount, premiere, ticketNumber } from "@/lib/premiere";
 import { decryptTicketEmail, encryptTicketEmail } from "@/lib/ticket-token";
 import { checkoutRpc } from "./checkout-db";
 import { createTicketPdf } from "./ticket-pdf";
@@ -28,6 +28,7 @@ async function buildEmail(bundle: TicketBundle, sender: string) {
       ...(bundle.tickets.length < bundle.quantity ? [`Na annulering zijn er nog ${bundle.tickets.length} geldige tickets bijgevoegd.`] : []),
       list,
       `${details.date}, ${details.time}\n${details.place}`,
+      arrivalMessage,
       "De PDF in de bijlage bevat een QR-code per bezoeker. Bij de première laat iedere bezoeker de eigen QR-code zien bij de ingang.",
       ...(production ? [] : ["Dit zijn testtickets."]),
     ].join("\n\n"),

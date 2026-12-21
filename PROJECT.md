@@ -14,7 +14,7 @@ De website introduceert de documentaire en verkoopt toegang tot één première.
 | Evenement | Documentairepremière NaNegenMaanden |
 | Datum | Woensdag 6 januari 2027 |
 | Tijd | 18.30–20.30 uur, Europe/Amsterdam |
-| Locatie | LAB111, zaal LAB2, Amsterdam, Nederland |
+| Locatie | LAB111, zaal LAB81/2, Amsterdam, Nederland |
 | Maximale ticketvoorraad | 56 |
 | Ticketprijs | € 8,00 (800 eurocent) |
 | Maximale bruto-ticketomzet | € 448,00 vóór betaal- en andere kosten |
@@ -83,7 +83,7 @@ De fase 4-migraties gebruiken RLS met standaardweigering en expliciete grants. A
 
 ### Ticketuitgifte en e-mail
 
-Elk betaald ticket bevat de huisstijl, documentairetitel, bezoekersnaam, ticketnummer, bestelreferentie, € 8,00, datum, tijd, LAB111 en LAB2. De QR-code bevat een onvoorspelbaar token zonder persoonsgegevens. De scanner gebruikt straks de hash om het ticket te valideren.
+Elk betaald ticket bevat de huisstijl, documentairetitel, bezoekersnaam, ticketnummer, bestelreferentie, € 8,00, datum, tijd, LAB111 en LAB81/2. De QR-code bevat een onvoorspelbaar token zonder persoonsgegevens. De scanner gebruikt straks de hash om het ticket te valideren.
 
 De implementatie leidt het token met HMAC af uit een geheime willekeurige serversleutel, het order-ID en de ticketpositie. Daardoor kan de server de QR-code voor een download of e-mailbijlage opnieuw maken met alleen de hash in het ticketrecord. Voor een veilige herhaalpoging bewaart de mailwachtrij de exacte verzendinhoud tijdelijk versleuteld onder een afzonderlijk afgeleide sleutel.
 

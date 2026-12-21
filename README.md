@@ -1,6 +1,6 @@
 # NaNegenMaanden
 
-Website voor de première van een Nederlandse studentendocumentaire over postnatale depressie. De première vindt plaats op woensdag 6 januari 2027, van 18.30 tot 20.30 uur (Europe/Amsterdam), bij LAB111 in zaal LAB2 in Amsterdam. De verkoop omvat maximaal 56 tickets van € 8,00.
+Website voor de première van een Nederlandse studentendocumentaire over postnatale depressie. De première vindt plaats op woensdag 6 januari 2027, van 18.30 tot 20.30 uur (Europe/Amsterdam), bij LAB111 in zaal LAB81/2 in Amsterdam. De verkoop omvat maximaal 56 tickets van € 8,00.
 
 Lokale map `ticket-website` · GitHub-repository `FejsalA/NaNegenMaanden`.
 
@@ -150,7 +150,7 @@ Een beheersessie duurt maximaal één uur. Het systeem verifieert de Supabase-id
 
 ### Productieomschakeling
 
-1. Maak een leeg productieproject in Supabase en pas alle acht migraties toe. Voer in dat project `update public.events set stripe_live = true where slug = 'nanegenmaanden' and not sales_enabled;` uit vóór de eerste bestelling. Richt de beheerders opnieuw in. Controleer of de voorraad 56 is en de prijs 800 cent.
+1. Maak een leeg productieproject in Supabase en pas alle negen migraties toe. Voer in dat project `update public.events set stripe_live = true where slug = 'nanegenmaanden' and not sales_enabled;` uit vóór de eerste bestelling. Richt de beheerders opnieuw in. Controleer of de voorraad 56 is en de prijs 800 cent.
 2. Gebruik in Vercel Production de URL en sleutels van dit project. Stel `NEXT_PUBLIC_SITE_URL` in op de definitieve HTTPS-origin. Gebruik aparte willekeurige geheimen voor `CHECKOUT_STATUS_SECRET`, `CRON_SECRET` en `TICKET_TOKEN_SECRET`. Bewaar de ticketsleutel voor alle uitgegeven tickets.
 3. Configureer `EVENT_ORGANIZER`, `EVENT_CONTACT_EMAIL` en `EVENT_RETENTION_NOTICE` met de bevestigde publieksgegevens en controleer de voorwaarden en privacyverklaring. Gebruik voor `EMAIL_FROM` een geverifieerd Resend-domein en vul `RESEND_API_KEY` in.
 4. Laat `STRIPE_TEST_CHECKOUT_ENABLED=false`. Gebruik de live Stripe-sleutel en registreer de vier hierboven genoemde gebeurtenissen voor `/api/webhooks/stripe` op de definitieve HTTPS-origin. Bewaar het geheim van die bestemming als `STRIPE_WEBHOOK_SECRET`. Zet `STRIPE_LIVE_CHECKOUT_ENABLED=true` en bouw opnieuw. Controleer de gesloten verkoop vóór het openen.

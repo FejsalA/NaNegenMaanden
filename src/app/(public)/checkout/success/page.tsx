@@ -3,7 +3,7 @@ import { production } from "@/lib/server/sales";
 import Image from "next/image";
 import { cookies } from "next/headers";
 import QRCode from "qrcode";
-import { premiere, premiereDate, premiereTime, ticketNumber } from "@/lib/premiere";
+import { arrivalMessage, premiere, premiereDate, premiereTime, ticketNumber } from "@/lib/premiere";
 import { checkoutAttemptPattern } from "@/lib/checkout";
 import { readOrder, type CheckoutOrder } from "@/lib/server/checkout-db";
 import { statusCookieName, stripeCheckoutConfig, validStatusCookie } from "@/lib/server/stripe-checkout";
@@ -68,6 +68,7 @@ export default async function CheckoutSuccessPage({ searchParams }: PageProps<"/
       {paid && issued.length > 0 && (
         <section>
           <h2>Jouw tickets</h2>
+          <p>{arrivalMessage}</p>
           <p>Download de tickets of print ze vanuit de PDF.</p>
           <p>
             {emailStatus === "failed" ? "De bevestigingsmail kon niet worden verzonden." :

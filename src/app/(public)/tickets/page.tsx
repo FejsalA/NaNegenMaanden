@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { formatTicketAmount, premiere, premiereDate, premiereTime, salesStatus } from "@/lib/premiere";
+import { arrivalMessage, formatTicketAmount, premiere, premiereDate, premiereTime, salesStatus } from "@/lib/premiere";
 import { ticketingView } from "@/lib/server/stripe-checkout";
 import TicketForm from "./ticket-form";
 
@@ -27,6 +27,7 @@ export default async function TicketsPage() {
           <time className="capitalize" dateTime={premiere.startsAt}>{premiereDate}</time>
           {" · "}{premiereTime}{" · "}{premiere.venue}, {premiere.room}
         </p>
+        <p>{arrivalMessage}</p>
       </header>
       {(demo || view.mode === "test") && <p className="booking-note">
         {demo ? (

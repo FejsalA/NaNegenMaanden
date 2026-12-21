@@ -5,7 +5,15 @@ import { checkoutAttemptPattern } from "@/lib/checkout";
 import { formatTicketAmount, ticketNumber } from "@/lib/premiere";
 import { requireAdmin } from "@/lib/server/admin-auth";
 import { adminDate, readAdminOrder } from "@/lib/server/admin-db";
-import { resendOrderEmail } from "./actions";
+import { cancelTicket, resendOrderEmail } from "./actions";
+
+const cancellation: Record<string, string> = {
+  cancelled: "Ticket geannuleerd. De QR-code is geblokkeerd en de plaats is vrijgegeven. De betaling is ongewijzigd.",
+  busy: "Er staat nog een ticketmail klaar. Wacht tot de verzending is afgerond.",
+  unavailable: "Dit ticket is niet meer beschikbaar voor annulering. Controleer de actuele status.",
+  invalid: "Geef een reden en bevestig de annulering.",
+  error: "Controleer de ticketstatus. De annulering kon niet worden bevestigd.",
+};
 
 const notices: Record<string, string> = {
   queued: "De bevestigingsmail staat klaar voor herverzending.",
@@ -16,7 +24,7 @@ const notices: Record<string, string> = {
 
 export default async function AdminOrder({ params, searchParams }: PageProps<"/admin/orders/[orderId]">) {
   await requireAdmin();
-  const [{ orderId }, { resend }] = await Promise.all([params, searchParams]);
+  const [{ orderId }, { resend, cancel }] = await Promise.all([params, searchParams]);
   if (!checkoutAttemptPattern.test(orderId)) notFound();
   const order = await readAdminOrder(orderId);
   if (!order) notFound();
@@ -25,6 +33,8 @@ export default async function AdminOrder({ params, searchParams }: PageProps<"/a
     <>
       <Link href="/admin/orders" className="back-link">← Alle bestellingen</Link>
       <div className="admin-heading"><h1>Bestelling #{order.order_number}</h1></div>
+      {typeof cancel === "string" && Object.hasOwn(cancellation, cancel) &&
+        <p role="status" className="admin-empty">{cancellation[cancel]}</p>}
       <div className="admin-detail-grid">
         <section>
           <h2>Bestelgegevens</h2>
@@ -47,6 +57,18 @@ export default async function AdminOrder({ params, searchParams }: PageProps<"/a
                 <li key={index}>
                   <strong>{attendee.name}</strong>
                   <span>{attendee.ticket_number ? `${ticketNumber(attendee.ticket_number)} · ${admissionLabels[attendee.status]}` : "Ticket nog niet uitgegeven"}</span>
+                  {order.payment_status === "paid" && attendee.status === "valid" && attendee.ticket_number &&
+                    <details className="check-in-correction">
+                      <summary>Ticket annuleren</summary>
+                      <form action={cancelTicket.bind(null, order.id, attendee.ticket_number)}>
+                        <p>Je blokkeert deze QR-code definitief en geeft één plaats vrij. Er volgt geen automatische terugbetaling of e-mail aan de koper.</p>
+                        <label>Reden voor intern gebruik
+                          <textarea name="reason" required minLength={3} maxLength={300} rows={2} />
+                        </label>
+                        <label><input type="checkbox" required name="confirm" value={attendee.ticket_number} /> Ik wil {ticketNumber(attendee.ticket_number)} annuleren.</label>
+                        <button className="booking-button" type="submit">Definitief annuleren</button>
+                      </form>
+                    </details>}
                 </li>
               ))}
             </ul>

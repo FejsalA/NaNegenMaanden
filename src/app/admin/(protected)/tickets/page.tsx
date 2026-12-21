@@ -52,6 +52,7 @@ export default async function AdminTickets({ searchParams }: PageProps<"/admin/t
                     {ticket.admission_status === "valid" ? (
                       <form action={manualCheckIn.bind(null, ticket.id, filters.status)}>
                         <button className="booking-button" type="submit">Check in</button>
+                          <Link className="back-link" href={`/admin/orders/${ticket.order_id}`}>Ticket beheren</Link>
                       </form>
                     ) : ticket.admission_status === "checked_in" && ticket.checked_in_at ? (
                       <details className="check-in-correction">

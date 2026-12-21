@@ -17,6 +17,7 @@ export default async function CheckoutSuccessPage({ searchParams }: PageProps<"/
   const demo = !production && orderId === undefined && process.env.STRIPE_TEST_CHECKOUT_ENABLED !== "true";
   let order: CheckoutOrder | undefined;
   let checkFailed = false;
+  let cancelled = false;
   let emailStatus: string | null = null;
   let issued: { name: string; number: string; image: string }[] = [];
   let eventDetails = { date: premiereDate, time: premiereTime, place: `${premiere.venue}, ${premiere.room}, ${premiere.city}` };
@@ -28,6 +29,7 @@ export default async function CheckoutSuccessPage({ searchParams }: PageProps<"/
         if (order?.payment_status === "paid") {
           const bundle = await readTicketBundle(orderId);
           if (bundle) {
+            cancelled = bundle.tickets.length === 0;
             emailStatus = bundle.email_status;
             eventDetails = ticketEventDetails(bundle.event);
             issued = await Promise.all(bundleTickets(bundle).map(async (ticket) => ({
@@ -61,7 +63,8 @@ export default async function CheckoutSuccessPage({ searchParams }: PageProps<"/
           checkFailed ? "We kunnen de status tijdelijk niet ophalen." :
           "Open de statuspagina in dezelfde browser waarin je de betaling bent gestart."}
       </p>
-      {(waiting || checkFailed || (paid && issued.length === 0)) && <StatusRefresh />}
+      {cancelled && <p>Alle tickets van deze bestelling zijn geannuleerd. Eerder verstuurde QR-codes zijn ongeldig.</p>}
+      {(waiting || checkFailed || (paid && !cancelled && issued.length === 0)) && <StatusRefresh />}
       {paid && issued.length > 0 && (
         <section>
           <h2>Jouw tickets</h2>

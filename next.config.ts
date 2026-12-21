@@ -31,6 +31,7 @@ const nextConfig: NextConfig = {
     "/api/tickets/email": ["./src/lib/server/fonts/*"],
     "/checkout/success/tickets/*": ["./src/lib/server/fonts/*"],
     "/admin/orders/*": ["./src/lib/server/fonts/*"],
+    "/admin/sandbox": ["./src/lib/server/fonts/*"],
   },
   turbopack: {
     rules: {

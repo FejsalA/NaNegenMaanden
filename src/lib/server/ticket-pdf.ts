@@ -62,7 +62,7 @@ function nameLines(name: string, fonts: FontFace[], size: number, maxWidth: numb
   return lines;
 }
 
-export async function createTicketPdf(bundle: TicketBundle) {
+export async function createTicketPdf(bundle: TicketBundle, sandbox = false) {
   const tickets = bundleTickets(bundle);
   if (!tickets.length) throw new Error("no_issued_tickets");
 
@@ -82,9 +82,9 @@ export async function createTicketPdf(bundle: TicketBundle) {
   for (const ticket of tickets) {
     const page = pdf.addPage([595.28, 841.89]);
     page.drawRectangle({ x: 0, y: 635, width: 596, height: 207, color: wine });
-    page.drawText(production ? "DOCUMENTAIREPREMIÈRE  /  TICKET" : "DOCUMENTAIREPREMIÈRE  /  TESTTICKET", { x: 56, y: 772, font: dejavu, size: 12, color: rose });
+    page.drawText(production && !sandbox ? "DOCUMENTAIREPREMIÈRE  /  TICKET" : "DOCUMENTAIREPREMIÈRE  /  TESTTICKET", { x: 56, y: 772, font: dejavu, size: 12, color: rose });
     page.drawText(premiere.title, { x: 54, y: 709, font: titleFont, size: 48, color: paper });
-    page.drawText(ticketNumber(ticket.ticket_number), { x: 56, y: 665, font: dejavu, size: 16, color: rose });
+    page.drawText(sandbox ? "TEST • GEEN TOEGANG" : ticketNumber(ticket.ticket_number), { x: 56, y: 665, font: dejavu, size: 16, color: rose });
 
     page.drawText("BEZOEKER", { x: 56, y: 600, font: dejavu, size: 11, color: wine });
     let nameSize = 20;
@@ -101,9 +101,9 @@ export async function createTicketPdf(bundle: TicketBundle) {
       }
     }
 
-    qrOnPaper(page, ticket.token);
+    qrOnPaper(page, sandbox ? "TEST." + bundle.order_id : ticket.token);
     page.drawText("TOEGANG", { x: 254, y: 454, font: dejavu, size: 11, color: wine });
-    page.drawText("Laat deze QR-code zien bij de ingang.", { x: 254, y: 430, font: dejavu, size: 12, color: ink });
+    page.drawText(sandbox ? "Ongeldige QR-code voor de scanner." : "Laat deze QR-code zien bij de ingang.", { x: 254, y: 430, font: dejavu, size: 12, color: ink });
     page.drawText(`Bestelling ${bundle.order_number}`, { x: 254, y: 392, font: dejavu, size: 12, color: ink });
     page.drawText(`${formatTicketAmount(bundle.unit_price_cents)} per persoon`, { x: 254, y: 371, font: dejavu, size: 12, color: ink });
 

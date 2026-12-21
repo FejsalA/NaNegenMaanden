@@ -25,6 +25,7 @@ async function buildEmail(bundle: TicketBundle, sender: string) {
       `Beste ${bundle.purchaser_name},`,
       `Je ${production ? "betaling" : "testbetaling"} voor bestelling ${bundle.order_number} is bevestigd. Je bestelde ${bundle.quantity} ${bundle.quantity === 1 ? "ticket" : "tickets"} voor ${premiere.title}.`,
       `Totaal betaald${production ? "" : " in testmodus"}: ${formatTicketAmount(bundle.total_amount_cents)}.`,
+      ...(bundle.tickets.length < bundle.quantity ? [`Na annulering zijn er nog ${bundle.tickets.length} geldige tickets bijgevoegd.`] : []),
       list,
       `${details.date}, ${details.time}\n${details.place}`,
       "De PDF in de bijlage bevat een QR-code per bezoeker. Bij de première laat iedere bezoeker de eigen QR-code zien bij de ingang.",

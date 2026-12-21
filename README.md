@@ -105,7 +105,7 @@ stripe listen --events checkout.session.completed,checkout.session.async_payment
 
 In de testcheckout verifieert de server de handtekening, haalt de actuele Stripe-sessie op en controleert orderreferentie, hoeveelheid, valuta en bedrag. Betaalbevestiging, ticketuitgifte en de eerste mailtaak worden in één databasetransactie vastgelegd. De betaalstatuspagina en PDF-download gebruiken dezelfde ondertekende browsercookie, geldig voor 48 uur. Een e-mailbijlage blijft onafhankelijk van die cookie bruikbaar. [Stripe-webhooks](https://docs.stripe.com/webhooks) · [Stripe iDEAL/Wero](https://docs.stripe.com/payments/ideal)
 
-**Afstemming.** Roep `GET /api/checkout/reconcile` aan met de header `Authorization: Bearer <CRON_SECRET>`. Het endpoint werkt bekende sessies bij, zoekt ontbrekende Stripe-koppelingen op en vult oudere betaalde testorders aan met tickets en een mailtaak. Er is nog geen planning geactiveerd. Als een Stripe-aanmaakpoging een onzekere uitkomst heeft en afstemming geen sessie vindt, blijft de plaats gereserveerd. Onderzoek dan de testorder en de bijbehorende Stripe-aanvraag met idempotentiesleutel `nanegenmaanden-checkout-<order-UUID>`. Rond een bekende, definitief mislukte of verlopen sessie af via de webhook of afstemming.
+**Afstemming.** Vercel roept in productie via `vercel.json` elke tien minuten `GET /api/checkout/reconcile` aan en elke vijf minuten `GET /api/tickets/email`. Beide routes vereisen de header `Authorization: Bearer <CRON_SECRET>`. De eerste taak werkt bekende sessies bij, zoekt ontbrekende Stripe-koppelingen op en vult oudere betaalde bestellingen aan met tickets en een mailtaak. De tweede verwerkt wachtende ticketmails. Als een Stripe-aanmaakpoging een onzekere uitkomst heeft en afstemming geen sessie vindt, blijft de plaats gereserveerd. Onderzoek dan de bestelling en de bijbehorende Stripe-aanvraag met idempotentiesleutel `nanegenmaanden-checkout-<order-UUID>`. Rond een bekende, definitief mislukte of verlopen sessie af via de webhook of afstemming.
 
 ### Tickets en PDF
 
@@ -150,11 +150,17 @@ Een beheersessie duurt maximaal één uur. Het systeem verifieert de Supabase-id
 
 ### Productieomschakeling
 
-1. Maak een leeg productieproject in Supabase en pas alle zeven migraties toe. Voer in dat project `update public.events set stripe_live = true where slug = 'nanegenmaanden' and not sales_enabled;` uit vóór de eerste bestelling. Richt de beheerders opnieuw in. Controleer of de voorraad 56 is en de prijs 800 cent.
+1. Maak een leeg productieproject in Supabase en pas alle acht migraties toe. Voer in dat project `update public.events set stripe_live = true where slug = 'nanegenmaanden' and not sales_enabled;` uit vóór de eerste bestelling. Richt de beheerders opnieuw in. Controleer of de voorraad 56 is en de prijs 800 cent.
 2. Gebruik in Vercel Production de URL en sleutels van dit project. Stel `NEXT_PUBLIC_SITE_URL` in op de definitieve HTTPS-origin. Gebruik aparte willekeurige geheimen voor `CHECKOUT_STATUS_SECRET`, `CRON_SECRET` en `TICKET_TOKEN_SECRET`. Bewaar de ticketsleutel voor alle uitgegeven tickets.
 3. Configureer `EVENT_ORGANIZER`, `EVENT_CONTACT_EMAIL` en `EVENT_RETENTION_NOTICE` met de bevestigde publieksgegevens en controleer de voorwaarden en privacyverklaring. Gebruik voor `EMAIL_FROM` een geverifieerd Resend-domein en vul `RESEND_API_KEY` in.
 4. Laat `STRIPE_TEST_CHECKOUT_ENABLED=false`. Gebruik de live Stripe-sleutel en registreer de vier hierboven genoemde gebeurtenissen voor `/api/webhooks/stripe` op de definitieve HTTPS-origin. Bewaar het geheim van die bestemming als `STRIPE_WEBHOOK_SECRET`. Zet `STRIPE_LIVE_CHECKOUT_ENABLED=true` en bouw opnieuw. Controleer de gesloten verkoop vóór het openen.
-5. Plan de twee beveiligde taken voor afstemming en mail. Open de verkoop pas na de productiecontrole met `update public.events set sales_enabled = true where slug = 'nanegenmaanden' and stripe_live;`. Pauzeer zo nodig met `sales_enabled = false` zodat bestaande betalingen verwerkt blijven worden.
+5. Controleer in Vercel of de twee geplande taken voor afstemming en mail succesvol draaien. Open de verkoop pas na de productiecontrole met `update public.events set sales_enabled = true where slug = 'nanegenmaanden' and stripe_live;`. Pauzeer zo nodig met `sales_enabled = false` zodat bestaande betalingen verwerkt blijven worden.
+
+### Ticketbeheer en persoonlijke tests
+
+Open onder Bestellingen het bestelnummer en kies bij de juiste bezoeker **Ticket annuleren**. Een actieve beheerder geeft een reden en bevestigt de annulering. Alleen een betaald, geldig ticket zonder lopende mailtaak komt in aanmerking. De QR-code vervalt direct. De plaats komt vrij en de betaling en oorspronkelijke orderregels blijven bewaard. Regel eventuele terugbetaling en communicatie afzonderlijk. Een herverzending bevat alleen de overgebleven tickets.
+
+Stel `SANDBOX_ADMIN_ID` in op de Supabase-UUID van de aangewezen beheerder en `STRIPE_SANDBOX_SECRET_KEY` op een afzonderlijke Stripe-testsleutel. Het beheeroverzicht toont die persoon een link naar `/admin/sandbox`. Gebruik daar alleen Stripe-testgegevens. Bij terugkeer controleert de server de betaalstatus en stuurt een ongeldig testticket naar het bevestigde beheerdersadres. De mailtaak controleert de eerste vijf recente, onverzonden tests gedurende het eerste uur ook op de achtergrond. De bestaande live-webhook blijft gescheiden van deze stroom.
 
 ### Vercel
 
